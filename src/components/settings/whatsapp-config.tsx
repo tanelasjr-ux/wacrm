@@ -70,6 +70,21 @@ export function WhatsAppConfig() {
   const [pin, setPin] = useState('');
   const [tokenEdited, setTokenEdited] = useState(false);
 
+  // Provider selection
+  const [provider, setProvider] = useState<'meta' | 'evolution'>('meta');
+
+  // Evolution-specific form fields
+  const [evoServerUrl, setEvoServerUrl] = useState('');
+  const [evoInstanceName, setEvoInstanceName] = useState('');
+  const [evoApiKey, setEvoApiKey] = useState('');
+  const [showEvoApiKey, setShowEvoApiKey] = useState(false);
+
+  // QR code modal
+  const [showQrModal, setShowQrModal] = useState(false);
+  const [qrCode, setQrCode] = useState<string | null>(null);
+  const [qrPolling, setQrPolling] = useState(false);
+  const [evoConnected, setEvoConnected] = useState(false);
+
   // True once /register has succeeded on Meta's side (timestamp set
   // in the row). When false, the saved config is metadata-only and
   // Meta will silently drop every inbound event — that's the
@@ -92,6 +107,11 @@ export function WhatsAppConfig() {
   const webhookUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/api/whatsapp/webhook`
+      : '';
+
+  const evoWebhookUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/api/evolution/webhook`
       : '';
 
   const fetchConfig = useCallback(async (acctId: string) => {
@@ -121,6 +141,16 @@ export function WhatsAppConfig() {
         setVerifyToken('');
         setPin('');
         setTokenEdited(false);
+
+        if (data.provider === 'evolution') {
+          setProvider('evolution');
+          const evoCfg = data.evolution_config as { server_url?: string; instance_name?: string; api_key?: string } | null;
+          setEvoServerUrl(evoCfg?.server_url ?? '');
+          setEvoInstanceName(evoCfg?.instance_name ?? '');
+          setEvoApiKey(evoCfg?.api_key ?? '');
+        } else {
+          setProvider('meta');
+        }
       } else {
         setConfig(null);
         setPhoneNumberId('');
@@ -129,6 +159,10 @@ export function WhatsAppConfig() {
         setVerifyToken('');
         setPin('');
         setTokenEdited(false);
+        setProvider('meta');
+        setEvoServerUrl('');
+        setEvoInstanceName('');
+        setEvoApiKey('');
       }
       // Clear any stale probe result when reloading the row.
       setRegistrationProbe(null);
@@ -165,6 +199,44 @@ export function WhatsAppConfig() {
     }
   }, [supabase]);
 
+  const pollQrCode = useCallback(async () => {
+    setQrPolling(true);
+    setQrCode(null);
+    setEvoConnected(false);
+    setShowQrModal(true);
+
+    let attempts = 0;
+    const maxAttempts = 40; // ~2 minutes at 3s intervals
+
+    const poll = async () => {
+      if (attempts >= maxAttempts) {
+        setQrPolling(false);
+        toast.error('QR code timed out. Please try again.');
+        return;
+      }
+      attempts++;
+
+      try {
+        const res = await fetch('/api/evolution/qrcode');
+        const data = await res.json();
+        if (data.connected) {
+          setEvoConnected(true);
+          setQrPolling(false);
+          toast.success('WhatsApp connected via Evolution API!');
+          return;
+        }
+        if (data.qrcode) {
+          setQrCode(data.qrcode);
+        }
+        setTimeout(poll, 3000);
+      } catch {
+        setTimeout(poll, 3000);
+      }
+    };
+
+    await poll();
+  }, []);
+
   useEffect(() => {
     // Need both the auth session (`!authLoading`) AND the profile
     // (`!profileLoading`, which carries `accountId`). Without the
@@ -183,6 +255,50 @@ export function WhatsAppConfig() {
   }, [authLoading, profileLoading, user?.id, accountId, fetchConfig]);
 
   async function handleSave() {
+    if (provider === 'evolution') {
+      if (!evoServerUrl.trim() || !evoInstanceName.trim() || !evoApiKey.trim()) {
+        toast.error('Server URL, Instance Name, and API Key are required');
+        return;
+      }
+
+      try {
+        setSaving(true);
+        const { error } = await supabase
+          .from('whatsapp_config')
+          .upsert(
+            {
+              account_id: accountId,
+              provider: 'evolution' as const,
+              evolution_config: {
+                server_url: evoServerUrl.trim(),
+                instance_name: evoInstanceName.trim(),
+                api_key: evoApiKey.trim(),
+              },
+              // Clear Meta-specific fields
+              phone_number_id: '',
+              access_token: '',
+              status: 'disconnected' as const,
+            },
+            { onConflict: 'account_id' },
+          );
+
+        if (error) {
+          toast.error(error.message || 'Failed to save configuration');
+          return;
+        }
+
+        toast.success('Evolution API configuration saved.');
+        if (accountId) await fetchConfig(accountId);
+      } catch (err) {
+        console.error('Save error:', err);
+        toast.error('Failed to save configuration');
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    // Meta path
     if (!phoneNumberId.trim()) {
       toast.error('Phone Number ID is required');
       return;
@@ -203,6 +319,8 @@ export function WhatsAppConfig() {
         phone_number_id: phoneNumberId.trim(),
         waba_id: wabaId.trim() || null,
         verify_token: verifyToken.trim() || null,
+        provider: 'meta',
+        evolution_config: null,
         // Optional — only sent when the user filled it in. The server
         // requires it on first save or when changing numbers; for a
         // simple token rotation, leaving it blank skips re-register.
@@ -396,292 +514,388 @@ export function WhatsAppConfig() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       {/* Main config form */}
       <div className="space-y-6">
-        {/* Corrupted-token reset banner */}
-        {showResetBanner && (
-          <Alert className="bg-amber-950/40 border-amber-600/40">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
-              <div className="flex-1">
-                <AlertTitle className="text-amber-200 mb-1">
-                  Stored token can&apos;t be decrypted
+        {/* Provider selector */}
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant={provider === 'meta' ? 'default' : 'outline'}
+            onClick={() => setProvider('meta')}
+          >
+            Meta (Official)
+          </Button>
+          <Button
+            type="button"
+            variant={provider === 'evolution' ? 'default' : 'outline'}
+            onClick={() => setProvider('evolution')}
+          >
+            Evolution API
+          </Button>
+        </div>
+
+        {provider === 'meta' && (
+          <>
+            {/* Corrupted-token reset banner */}
+            {showResetBanner && (
+              <Alert className="bg-amber-950/40 border-amber-600/40">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
+                  <div className="flex-1">
+                    <AlertTitle className="text-amber-200 mb-1">
+                      Stored token can&apos;t be decrypted
+                    </AlertTitle>
+                    <AlertDescription className="text-amber-100/80 text-sm">
+                      {statusMessage}
+                    </AlertDescription>
+                    <Button
+                      onClick={handleReset}
+                      disabled={resetting}
+                      size="sm"
+                      className="mt-3 bg-amber-600 hover:bg-amber-700 text-white"
+                    >
+                      {resetting ? (
+                        <>
+                          <Loader2 className="size-4 animate-spin" />
+                          {t('resetting')}
+                        </>
+                      ) : (
+                        <>
+                          <RotateCcw className="size-4" />
+                          {t('resetConfig')}
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </Alert>
+            )}
+
+            {/* Connection Status */}
+            <Alert className="bg-card border-border">
+              <div className="flex items-center gap-2">
+                {connectionStatus === 'connected' ? (
+                  <CheckCircle2 className="size-4 text-primary" />
+                ) : (
+                  <XCircle className="size-4 text-red-500" />
+                )}
+                <AlertTitle className="text-foreground mb-0">
+                  {connectionStatus === 'connected' ? t('credentialsValid') : t('notConnected')}
                 </AlertTitle>
-                <AlertDescription className="text-amber-100/80 text-sm">
-                  {statusMessage}
-                </AlertDescription>
-                <Button
-                  onClick={handleReset}
-                  disabled={resetting}
-                  size="sm"
-                  className="mt-3 bg-amber-600 hover:bg-amber-700 text-white"
-                >
-                  {resetting ? (
+              </div>
+              <AlertDescription className="text-muted-foreground">
+                {connectionStatus === 'connected'
+                  ? t('connectedDesc')
+                  : statusMessage ||
+                    t('notConnectedDesc')}
+              </AlertDescription>
+            </Alert>
+
+            {/* Registration Status — the "is it actually live?" check.
+                Credentials being valid is necessary but not sufficient;
+                without a successful /register call the number won't
+                receive inbound events. Surface this dimension separately
+                so users don't trust a misleading green banner. */}
+            {config && (
+              <Alert
+                className={
+                  isRegistered
+                    ? 'bg-emerald-950/30 border-emerald-700/50'
+                    : 'bg-amber-950/30 border-amber-700/50'
+                }
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    {isRegistered ? (
+                      <CheckCircle2 className="size-4 text-emerald-400" />
+                    ) : (
+                      <AlertTriangle className="size-4 text-amber-400" />
+                    )}
+                    <AlertTitle
+                      className={
+                        'mb-0 ' + (isRegistered ? 'text-emerald-200' : 'text-amber-200')
+                      }
+                    >
+                      {isRegistered
+                        ? t('registered')
+                        : t('notRegistered')}
+                    </AlertTitle>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleVerifyRegistration}
+                    disabled={verifyingRegistration}
+                    className="border-border bg-transparent text-foreground hover:bg-muted h-7"
+                  >
+                    {verifyingRegistration ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Zap className="size-3.5" />
+                    )}
+                    {t('verifyWithMeta')}
+                  </Button>
+                </div>
+                <AlertDescription className="text-muted-foreground mt-2 text-xs leading-relaxed">
+                  {isRegistered ? (
+                    <span
+                      dangerouslySetInnerHTML={{
+                        __html: t('subscribedSince', {
+                          date: config.registered_at
+                            ? new Date(config.registered_at).toLocaleString()
+                            : t('unknownDate'),
+                        }),
+                      }}
+                    />
+                  ) : lastRegistrationError ? (
                     <>
-                      <Loader2 className="size-4 animate-spin" />
-                      {t('resetting')}
+                      {t('lastAttemptFailed')}
+                      <span className="text-red-300">
+                        &quot;{lastRegistrationError}&quot;
+                      </span>
+                      . {t('retryHint')}
                     </>
                   ) : (
-                    <>
-                      <RotateCcw className="size-4" />
-                      {t('resetConfig')}
-                    </>
+                    <>{t('noRegistrationHint')}</>
                   )}
-                </Button>
-              </div>
-            </div>
-          </Alert>
+                </AlertDescription>
+
+                {registrationProbe && (
+                  <div className="mt-3 rounded border border-border bg-card/60 px-3 py-2 space-y-1.5 text-[11px]">
+                    <p className="font-medium text-foreground">
+                      {t('diagnosticLastRun')}
+                      <span className={registrationProbe.live ? 'text-emerald-400' : 'text-amber-400'}>
+                        {registrationProbe.live ? t('live') : t('notLive')}
+                      </span>
+                    </p>
+                    <ul className="space-y-0.5 text-muted-foreground">
+                      {Object.entries(registrationProbe.checks).map(([k, v]) => (
+                        <li key={k} className="flex items-center gap-1.5">
+                          {v === true ? (
+                            <CheckCircle2 className="size-3 text-emerald-400 shrink-0" />
+                          ) : v === false ? (
+                            <XCircle className="size-3 text-red-400 shrink-0" />
+                          ) : (
+                            <span className="size-3 rounded-full border border-border shrink-0" />
+                          )}
+                          <code className="text-muted-foreground">{k}</code>
+                        </li>
+                      ))}
+                    </ul>
+                    {(registrationProbe.errors ?? []).length > 0 && (
+                      <ul className="pt-1 space-y-0.5 text-red-300">
+                        {registrationProbe.errors?.map((e, i) => (
+                          <li key={i}>• {e}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </Alert>
+            )}
+
+            {/* API Credentials */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-foreground">{t('apiCredentialsTitle')}</CardTitle>
+                <CardDescription className="text-muted-foreground">
+                  {t('apiCredentialsDesc')}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">{t('phoneNumberId')}</Label>
+                  <Input
+                    placeholder="e.g. 100234567890123"
+                    value={phoneNumberId}
+                    onChange={(e) => setPhoneNumberId(e.target.value)}
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">{t('wabaId')}</Label>
+                  <Input
+                    placeholder="e.g. 100234567890456"
+                    value={wabaId}
+                    onChange={(e) => setWabaId(e.target.value)}
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">{t('accessToken')}</Label>
+                  <div className="relative">
+                    <Input
+                      type={showToken ? 'text' : 'password'}
+                      placeholder={t('accessTokenPlaceholder')}
+                      value={accessToken}
+                      onChange={(e) => {
+                        setAccessToken(e.target.value);
+                        setTokenEdited(true);
+                      }}
+                      onFocus={() => {
+                        if (accessToken === MASKED_TOKEN) {
+                          setAccessToken('');
+                          setTokenEdited(true);
+                        }
+                      }}
+                      className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowToken(!showToken)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {showToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
+                  {config && !tokenEdited && (
+                    <p className="text-xs text-muted-foreground">
+                      {t('tokenHidden')}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">{t('webhookVerifyToken')}</Label>
+                  <Input
+                    placeholder={t('webhookVerifyTokenPlaceholder')}
+                    value={verifyToken}
+                    onChange={(e) => setVerifyToken(e.target.value)}
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t('webhookVerifyTokenHint')}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">
+                    {t('twoStepPin')}
+                    <span className="ml-1 text-muted-foreground">{t('optional')}</span>
+                  </Label>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder={t('pinPlaceholder')}
+                    value={pin}
+                    onChange={(e) =>
+                      setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
+                    }
+                    className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest"
+                  />
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    <span dangerouslySetInnerHTML={{ __html: t('pinHint') }} />
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Webhook URL */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-foreground">{t('webhookTitle')}</CardTitle>
+                <CardDescription className="text-muted-foreground">
+                  {t('webhookDesc')}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">{t('webhookUrl')}</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      readOnly
+                      value={webhookUrl}
+                      className="bg-muted border-border text-muted-foreground font-mono text-sm"
+                    />
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={handleCopyWebhookUrl}
+                      className="shrink-0 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                    >
+                      <Copy className="size-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </>
         )}
 
-        {/* Connection Status */}
-        <Alert className="bg-card border-border">
-          <div className="flex items-center gap-2">
-            {connectionStatus === 'connected' ? (
-              <CheckCircle2 className="size-4 text-primary" />
-            ) : (
-              <XCircle className="size-4 text-red-500" />
-            )}
-            <AlertTitle className="text-foreground mb-0">
-              {connectionStatus === 'connected' ? t('credentialsValid') : t('notConnected')}
-            </AlertTitle>
-          </div>
-          <AlertDescription className="text-muted-foreground">
-            {connectionStatus === 'connected'
-              ? t('connectedDesc')
-              : statusMessage ||
-                t('notConnectedDesc')}
-          </AlertDescription>
-        </Alert>
-
-        {/* Registration Status — the "is it actually live?" check.
-            Credentials being valid is necessary but not sufficient;
-            without a successful /register call the number won't
-            receive inbound events. Surface this dimension separately
-            so users don't trust a misleading green banner. */}
-        {config && (
-          <Alert
-            className={
-              isRegistered
-                ? 'bg-emerald-950/30 border-emerald-700/50'
-                : 'bg-amber-950/30 border-amber-700/50'
-            }
-          >
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2">
-                {isRegistered ? (
-                  <CheckCircle2 className="size-4 text-emerald-400" />
-                ) : (
-                  <AlertTriangle className="size-4 text-amber-400" />
-                )}
-                <AlertTitle
-                  className={
-                    'mb-0 ' + (isRegistered ? 'text-emerald-200' : 'text-amber-200')
-                  }
-                >
-                  {isRegistered
-                    ? t('registered')
-                    : t('notRegistered')}
-                </AlertTitle>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleVerifyRegistration}
-                disabled={verifyingRegistration}
-                className="border-border bg-transparent text-foreground hover:bg-muted h-7"
-              >
-                {verifyingRegistration ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Zap className="size-3.5" />
-                )}
-                {t('verifyWithMeta')}
-              </Button>
-            </div>
-            <AlertDescription className="text-muted-foreground mt-2 text-xs leading-relaxed">
-              {isRegistered ? (
-                <span
-                  dangerouslySetInnerHTML={{
-                    __html: t('subscribedSince', {
-                      date: config.registered_at
-                        ? new Date(config.registered_at).toLocaleString()
-                        : t('unknownDate'),
-                    }),
-                  }}
-                />
-              ) : lastRegistrationError ? (
-                <>
-                  {t('lastAttemptFailed')}
-                  <span className="text-red-300">
-                    &quot;{lastRegistrationError}&quot;
-                  </span>
-                  . {t('retryHint')}
-                </>
-              ) : (
-                <>{t('noRegistrationHint')}</>
-              )}
-            </AlertDescription>
-
-            {registrationProbe && (
-              <div className="mt-3 rounded border border-border bg-card/60 px-3 py-2 space-y-1.5 text-[11px]">
-                <p className="font-medium text-foreground">
-                  {t('diagnosticLastRun')}
-                  <span className={registrationProbe.live ? 'text-emerald-400' : 'text-amber-400'}>
-                    {registrationProbe.live ? t('live') : t('notLive')}
-                  </span>
-                </p>
-                <ul className="space-y-0.5 text-muted-foreground">
-                  {Object.entries(registrationProbe.checks).map(([k, v]) => (
-                    <li key={k} className="flex items-center gap-1.5">
-                      {v === true ? (
-                        <CheckCircle2 className="size-3 text-emerald-400 shrink-0" />
-                      ) : v === false ? (
-                        <XCircle className="size-3 text-red-400 shrink-0" />
-                      ) : (
-                        <span className="size-3 rounded-full border border-border shrink-0" />
-                      )}
-                      <code className="text-muted-foreground">{k}</code>
-                    </li>
-                  ))}
-                </ul>
-                {(registrationProbe.errors ?? []).length > 0 && (
-                  <ul className="pt-1 space-y-0.5 text-red-300">
-                    {registrationProbe.errors?.map((e, i) => (
-                      <li key={i}>• {e}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-          </Alert>
-        )}
-
-        {/* API Credentials */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-foreground">{t('apiCredentialsTitle')}</CardTitle>
-            <CardDescription className="text-muted-foreground">
-              {t('apiCredentialsDesc')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        {provider === 'evolution' && (
+          <div className="space-y-4">
             <div className="space-y-2">
-              <Label className="text-muted-foreground">{t('phoneNumberId')}</Label>
+              <Label htmlFor="evo-server-url" className="text-muted-foreground">Server URL</Label>
               <Input
-                placeholder="e.g. 100234567890123"
-                value={phoneNumberId}
-                onChange={(e) => setPhoneNumberId(e.target.value)}
+                id="evo-server-url"
+                placeholder="https://evo.yourserver.com"
+                value={evoServerUrl}
+                onChange={(e) => setEvoServerUrl(e.target.value)}
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
               />
             </div>
-
             <div className="space-y-2">
-              <Label className="text-muted-foreground">{t('wabaId')}</Label>
+              <Label htmlFor="evo-instance-name" className="text-muted-foreground">Instance Name</Label>
               <Input
-                placeholder="e.g. 100234567890456"
-                value={wabaId}
-                onChange={(e) => setWabaId(e.target.value)}
+                id="evo-instance-name"
+                placeholder="my-instance"
+                value={evoInstanceName}
+                onChange={(e) => setEvoInstanceName(e.target.value)}
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
               />
             </div>
-
             <div className="space-y-2">
-              <Label className="text-muted-foreground">{t('accessToken')}</Label>
+              <Label htmlFor="evo-api-key" className="text-muted-foreground">API Key</Label>
               <div className="relative">
                 <Input
-                  type={showToken ? 'text' : 'password'}
-                  placeholder={t('accessTokenPlaceholder')}
-                  value={accessToken}
-                  onChange={(e) => {
-                    setAccessToken(e.target.value);
-                    setTokenEdited(true);
-                  }}
-                  onFocus={() => {
-                    if (accessToken === MASKED_TOKEN) {
-                      setAccessToken('');
-                      setTokenEdited(true);
-                    }
-                  }}
+                  id="evo-api-key"
+                  type={showEvoApiKey ? 'text' : 'password'}
+                  placeholder="Your Evolution API key"
+                  value={evoApiKey}
+                  onChange={(e) => setEvoApiKey(e.target.value)}
                   className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowToken(!showToken)}
+                  onClick={() => setShowEvoApiKey((v) => !v)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  {showToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  {showEvoApiKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
-              {config && !tokenEdited && (
-                <p className="text-xs text-muted-foreground">
-                  {t('tokenHidden')}
-                </p>
-              )}
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-muted-foreground">{t('webhookVerifyToken')}</Label>
-              <Input
-                placeholder={t('webhookVerifyTokenPlaceholder')}
-                value={verifyToken}
-                onChange={(e) => setVerifyToken(e.target.value)}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
-              />
-              <p className="text-xs text-muted-foreground">
-                {t('webhookVerifyTokenHint')}
-              </p>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={pollQrCode}
+              disabled={!evoServerUrl || !evoInstanceName || !evoApiKey}
+              className="border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+            >
+              Connect via QR Code
+            </Button>
 
-            <div className="space-y-2">
-              <Label className="text-muted-foreground">
-                {t('twoStepPin')}
-                <span className="ml-1 text-muted-foreground">{t('optional')}</span>
-              </Label>
-              <Input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder={t('pinPlaceholder')}
-                value={pin}
-                onChange={(e) =>
-                  setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
-                }
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground tracking-widest"
-              />
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                <span dangerouslySetInnerHTML={{ __html: t('pinHint') }} />
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+            {evoConnected && (
+              <Alert className="bg-emerald-950/30 border-emerald-700/50">
+                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <AlertTitle className="text-emerald-200">Connected</AlertTitle>
+                <AlertDescription className="text-muted-foreground">
+                  WhatsApp is connected via Evolution API.
+                </AlertDescription>
+              </Alert>
+            )}
 
-        {/* Webhook URL */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-foreground">{t('webhookTitle')}</CardTitle>
-            <CardDescription className="text-muted-foreground">
-              {t('webhookDesc')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              <Label className="text-muted-foreground">{t('webhookUrl')}</Label>
-              <div className="flex gap-2">
-                <Input
-                  readOnly
-                  value={webhookUrl}
-                  className="bg-muted border-border text-muted-foreground font-mono text-sm"
-                />
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={handleCopyWebhookUrl}
-                  className="shrink-0 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-                >
-                  <Copy className="size-4" />
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            {config && config.provider === 'evolution' && evoWebhookUrl && (
+              <Alert className="bg-card border-border">
+                <AlertDescription className="text-muted-foreground text-sm">
+                  Configure your Evolution webhook URL to:<br />
+                  <code className="text-xs text-foreground break-all">{evoWebhookUrl}</code>
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="flex flex-wrap gap-3">
@@ -699,24 +913,26 @@ export function WhatsAppConfig() {
               t('saveConfig')
             )}
           </Button>
-          <Button
-            variant="outline"
-            onClick={handleTestConnection}
-            disabled={testing || !config}
-            className="border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-          >
-            {testing ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                {t('testing')}
-              </>
-            ) : (
-              <>
-                <Zap className="size-4" />
-                {t('testConnection')}
-              </>
-            )}
-          </Button>
+          {provider === 'meta' && (
+            <Button
+              variant="outline"
+              onClick={handleTestConnection}
+              disabled={testing || !config}
+              className="border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+            >
+              {testing ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  {t('testing')}
+                </>
+              ) : (
+                <>
+                  <Zap className="size-4" />
+                  {t('testConnection')}
+                </>
+              )}
+            </Button>
+          )}
           {config && (
             <Button
               variant="outline"
@@ -835,6 +1051,50 @@ export function WhatsAppConfig() {
         </Card>
       </div>
     </div>
+
+      {/* QR Code Modal */}
+      {showQrModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-white dark:bg-gray-900 rounded-lg p-8 shadow-xl max-w-sm w-full text-center space-y-4">
+            <h3 className="text-lg font-semibold">Scan QR Code</h3>
+            <p className="text-sm text-muted-foreground">
+              Open WhatsApp on your phone &rarr; Linked Devices &rarr; Link a Device
+            </p>
+
+            {qrPolling && !qrCode && (
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            )}
+
+            {qrCode && !evoConnected && (
+              <img
+                src={qrCode}
+                alt="WhatsApp QR Code"
+                className="mx-auto w-64 h-64 object-contain"
+              />
+            )}
+
+            {evoConnected && (
+              <div className="flex flex-col items-center gap-2 py-4">
+                <CheckCircle2 className="h-12 w-12 text-green-500" />
+                <p className="font-medium">Connected!</p>
+              </div>
+            )}
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setShowQrModal(false);
+                setQrPolling(false);
+              }}
+            >
+              Close
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
