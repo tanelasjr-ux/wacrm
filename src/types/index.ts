@@ -266,6 +266,12 @@ export interface MessageReaction {
   created_at: string;
 }
 
+export interface EvolutionConfig {
+  server_url: string;
+  instance_name: string;
+  api_key: string;
+}
+
 export interface WhatsAppConfig {
   id: string;
   user_id: string;
@@ -285,6 +291,10 @@ export interface WhatsAppConfig {
   subscribed_apps_at?: string;
   /** Last error from /register; cleared on success. */
   last_registration_error?: string;
+  /** Discriminates between Meta Cloud API and Evolution API. Defaults to 'meta'. */
+  provider: 'meta' | 'evolution';
+  /** Populated when provider === 'evolution'. */
+  evolution_config?: EvolutionConfig | null;
 }
 
 // Raw Meta status enum. We persist this verbatim from Meta (sync + webhook)
