@@ -152,18 +152,24 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
       throw new Error('Template messages not supported with Evolution API')
     }
 
+    // Exhaustive check: guard against any non-text kind added in future
+    if (input.kind !== 'text') {
+      throw new Error(`Evolution API does not support message kind "${(input as any).kind}"`)
+    }
+
+    const text = (input as SendTextArgs & { kind: 'text' }).text
     const phone = normalizePhone(contact.phone)
     const result = await evolutionSendText({
       cfg: evoCfg,
       to: phone,
-      text: (input as SendTextArgs & { kind: 'text' }).text,
+      text,
     })
 
     await db.from('messages').insert({
       conversation_id: input.conversationId,
       sender_type: 'bot',
       content_type: 'text',
-      content_text: (input as SendTextArgs & { kind: 'text' }).text,
+      content_text: text,
       message_id: result.messageId,
       status: 'sent',
     })
