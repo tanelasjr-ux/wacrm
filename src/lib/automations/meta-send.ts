@@ -10,7 +10,10 @@ import {
   isValidE164,
   phoneVariants,
   isRecipientNotAllowedError,
+  normalizePhone,
 } from '@/lib/whatsapp/phone-utils'
+import { evolutionSendText } from '@/lib/whatsapp/evolution-api'
+import type { EvolutionConfig } from '@/types'
 import { supabaseAdmin } from './admin-client'
 
 // ------------------------------------------------------------
@@ -138,6 +141,34 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
     .single()
   if (configErr || !config) {
     throw new Error('WhatsApp not configured for this account')
+  }
+
+  // Evolution API path
+  if (config.provider === 'evolution') {
+    const evoCfg = config.evolution_config as EvolutionConfig | null
+    if (!evoCfg) throw new Error('Evolution config missing')
+
+    if (input.kind === 'template') {
+      throw new Error('Template messages not supported with Evolution API')
+    }
+
+    const phone = normalizePhone(contact.phone)
+    const result = await evolutionSendText({
+      cfg: evoCfg,
+      to: phone,
+      text: (input as SendTextArgs & { kind: 'text' }).text,
+    })
+
+    await db.from('messages').insert({
+      conversation_id: input.conversationId,
+      sender_type: 'bot',
+      content_type: 'text',
+      content_text: (input as SendTextArgs & { kind: 'text' }).text,
+      message_id: result.messageId,
+      status: 'sent',
+    })
+
+    return { whatsapp_message_id: result.messageId }
   }
 
   const accessToken = decrypt(config.access_token)

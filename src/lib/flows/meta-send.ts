@@ -14,7 +14,10 @@ import {
   isValidE164,
   phoneVariants,
   isRecipientNotAllowedError,
+  normalizePhone,
 } from '@/lib/whatsapp/phone-utils'
+import { evolutionSendText, evolutionSendMedia } from '@/lib/whatsapp/evolution-api'
+import type { EvolutionConfig } from '@/types'
 import { supabaseAdmin } from './admin-client'
 
 // ------------------------------------------------------------
@@ -89,6 +92,36 @@ export async function engineSendText(
     .single()
   if (configErr || !config) {
     throw new Error('WhatsApp not configured for this account')
+  }
+
+  // Evolution API path
+  if (config.provider === 'evolution') {
+    const evoCfg = config.evolution_config as EvolutionConfig | null
+    if (!evoCfg) throw new Error('Evolution config missing')
+
+    const phone = normalizePhone(contact.phone)
+    const result = await evolutionSendText({ cfg: evoCfg, to: phone, text: args.text })
+
+    await db.from('messages').insert({
+      conversation_id: args.conversationId,
+      sender_type: 'bot',
+      content_type: 'text',
+      content_text: args.text,
+      message_id: result.messageId,
+      status: 'sent',
+      ai_generated: args.aiGenerated ?? false,
+    })
+
+    await db
+      .from('conversations')
+      .update({
+        last_message_text: args.text,
+        last_message_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', args.conversationId)
+
+    return { whatsapp_message_id: result.messageId }
   }
 
   const accessToken = decrypt(config.access_token)
@@ -199,6 +232,43 @@ export async function engineSendMedia(
     .single()
   if (configErr || !config) {
     throw new Error('WhatsApp not configured for this account')
+  }
+
+  // Evolution API path
+  if (config.provider === 'evolution') {
+    const evoCfg = config.evolution_config as EvolutionConfig | null
+    if (!evoCfg) throw new Error('Evolution config missing')
+
+    const phone = normalizePhone(contact.phone)
+    const result = await evolutionSendMedia({
+      cfg: evoCfg,
+      to: phone,
+      mediaUrl: args.link,
+      mediaType: args.kind as 'image' | 'video' | 'document' | 'audio',
+      caption: args.caption,
+      filename: args.filename,
+    })
+
+    const preview = args.caption?.trim() || `[${args.kind}]`
+    await db.from('messages').insert({
+      conversation_id: args.conversationId,
+      sender_type: 'bot',
+      content_type: args.kind,
+      content_text: args.caption ?? null,
+      message_id: result.messageId,
+      status: 'sent',
+    })
+
+    await db
+      .from('conversations')
+      .update({
+        last_message_text: preview,
+        last_message_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', args.conversationId)
+
+    return { whatsapp_message_id: result.messageId }
   }
 
   const accessToken = decrypt(config.access_token)
@@ -351,6 +421,11 @@ async function sendInteractiveViaMeta(
     .single()
   if (configErr || !config) {
     throw new Error('WhatsApp not configured for this account')
+  }
+
+  // Interactive messages are not supported with Evolution API
+  if (config.provider === 'evolution') {
+    throw new Error('Interactive messages are not supported with Evolution API')
   }
 
   const accessToken = decrypt(config.access_token)
