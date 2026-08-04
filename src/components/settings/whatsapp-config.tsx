@@ -84,6 +84,7 @@ export function WhatsAppConfig() {
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [qrPolling, setQrPolling] = useState(false);
   const [evoConnected, setEvoConnected] = useState(false);
+  const qrPollCancelledRef = useRef(false);
 
   // True once /register has succeeded on Meta's side (timestamp set
   // in the row). When false, the saved config is metadata-only and
@@ -200,6 +201,7 @@ export function WhatsAppConfig() {
   }, [supabase]);
 
   const pollQrCode = useCallback(async () => {
+    qrPollCancelledRef.current = false;
     setQrPolling(true);
     setQrCode(null);
     setEvoConnected(false);
@@ -209,9 +211,11 @@ export function WhatsAppConfig() {
     const maxAttempts = 40; // ~2 minutes at 3s intervals
 
     const poll = async () => {
-      if (attempts >= maxAttempts) {
-        setQrPolling(false);
-        toast.error('QR code timed out. Please try again.');
+      if (qrPollCancelledRef.current || attempts >= maxAttempts) {
+        if (!qrPollCancelledRef.current) {
+          setQrPolling(false);
+          toast.error('QR code timed out. Please try again.');
+        }
         return;
       }
       attempts++;
@@ -1086,6 +1090,7 @@ export function WhatsAppConfig() {
               type="button"
               variant="outline"
               onClick={() => {
+                qrPollCancelledRef.current = true;
                 setShowQrModal(false);
                 setQrPolling(false);
               }}
