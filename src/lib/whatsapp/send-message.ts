@@ -42,7 +42,11 @@ import {
   phoneVariants,
   isRecipientNotAllowedError,
 } from '@/lib/whatsapp/phone-utils';
-import type { MessageTemplate } from '@/types';
+import {
+  evolutionSendText,
+  evolutionSendMedia,
+} from '@/lib/whatsapp/evolution-api';
+import type { EvolutionConfig, MessageTemplate } from '@/types';
 import { isMessageTemplate } from '@/lib/whatsapp/template-row-guard';
 
 export const MEDIA_KINDS = ['image', 'video', 'document', 'audio'] as const;
@@ -261,6 +265,104 @@ export async function sendMessageToConversation(
       400
     );
   }
+
+  // ── Evolution API path ──────────────────────────────────────────────
+  if (config.provider === 'evolution') {
+    const evoCfg = config.evolution_config as EvolutionConfig | null;
+    if (!evoCfg) {
+      throw new SendMessageError(
+        'whatsapp_not_configured',
+        'Evolution API config missing. Re-save your settings.',
+        400
+      );
+    }
+
+    if (messageType === 'template' || messageType === 'interactive') {
+      throw new SendMessageError(
+        'bad_request',
+        `Message type "${messageType}" is not supported with Evolution API. Use "text" or a media type.`,
+        400
+      );
+    }
+
+    let waMessageId = '';
+    if (isMediaKind) {
+      const result = await evolutionSendMedia({
+        cfg: evoCfg,
+        to: sanitizedPhone,
+        mediaUrl: mediaUrl!,
+        mediaType: messageType as 'image' | 'video' | 'document' | 'audio',
+        caption: contentText || undefined,
+        filename: filename || undefined,
+      });
+      waMessageId = result.messageId;
+    } else {
+      const result = await evolutionSendText({
+        cfg: evoCfg,
+        to: sanitizedPhone,
+        text: contentText!,
+      });
+      waMessageId = result.messageId;
+    }
+
+    // Persist and return (same DB logic as Meta path below)
+    const { data: messageRecord, error: msgError } = await db
+      .from('messages')
+      .insert({
+        conversation_id: conversationId,
+        sender_type: 'agent',
+        content_type: messageType,
+        content_text: contentText ?? null,
+        media_url: mediaUrl || null,
+        message_id: waMessageId,
+        status: 'sent',
+        reply_to_message_id: replyToMessageId || null,
+      })
+      .select()
+      .single();
+
+    if (msgError) {
+      throw new SendMessageError(
+        'db_error',
+        `Message sent to Evolution but failed to save to DB: ${msgError.message}`,
+        500
+      );
+    }
+
+    await db
+      .from('conversations')
+      .update({
+        last_message_text: contentText || `[${messageType}]`,
+        last_message_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', conversationId);
+
+    // Pause any active Flow run for this contact.
+    try {
+      const { error: pauseErr } = await supabaseAdmin()
+        .from('flow_runs')
+        .update({
+          status: 'paused_by_agent',
+          ended_at: new Date().toISOString(),
+          end_reason: 'agent_replied',
+        })
+        .eq('account_id', accountId)
+        .eq('contact_id', contact.id)
+        .eq('status', 'active');
+      if (pauseErr) {
+        console.error('[flows] pause-on-agent-send failed:', pauseErr.message);
+      }
+    } catch (err) {
+      console.error(
+        '[flows] pause-on-agent-send threw:',
+        err instanceof Error ? err.message : err
+      );
+    }
+
+    return { messageId: messageRecord.id, whatsappMessageId: waMessageId };
+  }
+  // ── End Evolution path ──────────────────────────────────────────────
 
   const accessToken = decrypt(config.access_token);
 
