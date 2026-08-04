@@ -77,6 +77,7 @@ export function WhatsAppConfig() {
   const [evoServerUrl, setEvoServerUrl] = useState('');
   const [evoInstanceName, setEvoInstanceName] = useState('');
   const [evoApiKey, setEvoApiKey] = useState('');
+  const [evoWebhookSecret, setEvoWebhookSecret] = useState('');
   const [showEvoApiKey, setShowEvoApiKey] = useState(false);
 
   // QR code modal
@@ -145,10 +146,11 @@ export function WhatsAppConfig() {
 
         if (data.provider === 'evolution') {
           setProvider('evolution');
-          const evoCfg = data.evolution_config as { server_url?: string; instance_name?: string; api_key?: string } | null;
+          const evoCfg = data.evolution_config as { server_url?: string; instance_name?: string; api_key?: string; webhook_secret?: string } | null;
           setEvoServerUrl(evoCfg?.server_url ?? '');
           setEvoInstanceName(evoCfg?.instance_name ?? '');
           setEvoApiKey(evoCfg?.api_key ?? '');
+          setEvoWebhookSecret(evoCfg?.webhook_secret ?? '');
         } else {
           setProvider('meta');
         }
@@ -164,6 +166,7 @@ export function WhatsAppConfig() {
         setEvoServerUrl('');
         setEvoInstanceName('');
         setEvoApiKey('');
+        setEvoWebhookSecret('');
       }
       // Clear any stale probe result when reloading the row.
       setRegistrationProbe(null);
@@ -277,6 +280,7 @@ export function WhatsAppConfig() {
                 server_url: evoServerUrl.trim(),
                 instance_name: evoInstanceName.trim(),
                 api_key: evoApiKey.trim(),
+                webhook_secret: evoWebhookSecret.trim() || undefined,
               },
               // Clear Meta-specific fields
               phone_number_id: '',
@@ -868,6 +872,20 @@ export function WhatsAppConfig() {
                   {showEvoApiKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="evo-webhook-secret" className="text-muted-foreground">Webhook Secret (optional)</Label>
+              <Input
+                id="evo-webhook-secret"
+                type="password"
+                placeholder="Leave empty if not configured"
+                value={evoWebhookSecret}
+                onChange={(e) => setEvoWebhookSecret(e.target.value)}
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+              />
+              <p className="text-xs text-muted-foreground">
+                Match the secret set in your Evolution instance webhook settings.
+              </p>
             </div>
 
             <Button

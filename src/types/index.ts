@@ -270,6 +270,7 @@ export interface EvolutionConfig {
   server_url: string;
   instance_name: string;
   api_key: string;
+  webhook_secret?: string;
 }
 
 export interface WhatsAppConfig {

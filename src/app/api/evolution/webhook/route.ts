@@ -89,6 +89,30 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Missing instance' }, { status: 400 });
   }
 
+  // Fast secret check — load only the evolution_config for this instance
+  // and validate the webhook secret before dispatching to after().
+  {
+    const { data: configs } = await supabaseAdmin()
+      .from('whatsapp_config')
+      .select('evolution_config')
+      .eq('provider', 'evolution');
+
+    const matchingConfig = configs?.find(
+      (c: { evolution_config: EvolutionConfig | null }) =>
+        (c.evolution_config as EvolutionConfig | null)?.instance_name === instanceName
+    );
+
+    const webhookSecret = (matchingConfig?.evolution_config as EvolutionConfig | null)?.webhook_secret;
+    if (webhookSecret) {
+      const receivedSecret =
+        request.headers.get('x-webhook-secret') ?? request.headers.get('x-api-key') ?? '';
+      if (receivedSecret !== webhookSecret) {
+        console.warn('[evolution/webhook] invalid webhook secret for instance', instanceName);
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+    }
+  }
+
   // Return 200 immediately; do the heavy lifting in after() so Evolution's
   // delivery timeout is never hit and duplicate deliveries are avoided.
   after(async () => {
