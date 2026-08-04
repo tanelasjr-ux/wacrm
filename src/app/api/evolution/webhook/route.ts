@@ -10,31 +10,16 @@
 // ============================================================
 
 import { NextResponse, after } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { normalizePhone } from '@/lib/whatsapp/phone-utils';
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe';
 import { runAutomationsForTrigger } from '@/lib/automations/engine';
+import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { dispatchInboundToFlows } from '@/lib/flows/engine';
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply';
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver';
 import type { EvolutionConfig } from '@/types';
 
 export const maxDuration = 60;
-
-// Lazy-initialized admin client (avoids build-time crash when env vars
-// are missing). Uses the service-role key so it bypasses RLS — necessary
-// for the webhook's cross-account lookups.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let _adminClient: any = null;
-function supabaseAdmin() {
-  if (!_adminClient) {
-    _adminClient = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    );
-  }
-  return _adminClient;
-}
 
 // Extract the bare phone number from a WhatsApp JID
 // e.g. "5511999999999@s.whatsapp.net" → "5511999999999"
@@ -204,6 +189,17 @@ async function processEvolutionMessage({
       }
     } else {
       contact = newContact;
+      if (contact) {
+        // Dispatch new_contact_created automation — mirrors Meta webhook behaviour.
+        await runAutomationsForTrigger({
+          accountId,
+          triggerType: 'new_contact_created',
+          contactId: contact.id,
+          context: {},
+        }).catch((err) =>
+          console.error('[evolution/webhook] new_contact_created automations error:', err)
+        );
+      }
     }
   }
 
