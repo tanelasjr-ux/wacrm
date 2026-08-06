@@ -171,8 +171,26 @@ export function WhatsAppConfig() {
       // Clear any stale probe result when reloading the row.
       setRegistrationProbe(null);
 
-      // Then verify health via the API (decrypts token + pings Meta)
-      if (data) {
+      // Then verify health: Evolution checks the live instance state
+      // (and syncs the DB `status` column, which the inbox banner reads
+      // straight from the row — it doesn't know how to ask Evolution
+      // itself); Meta pings via the API (decrypts token + pings Meta).
+      if (data && data.provider === 'evolution') {
+        try {
+          const res = await fetch('/api/evolution/qrcode');
+          const payload = await res.json();
+          setEvoConnected(Boolean(payload.connected));
+          if (payload.connected && data.status !== 'connected') {
+            await supabase
+              .from('whatsapp_config')
+              .update({ status: 'connected' })
+              .eq('account_id', acctId);
+          }
+        } catch (err) {
+          console.error('Evolution status check failed:', err);
+          setEvoConnected(false);
+        }
+      } else if (data) {
         try {
           const res = await fetch('/api/whatsapp/config', { method: 'GET' });
           const payload = await res.json();
@@ -230,6 +248,12 @@ export function WhatsAppConfig() {
           setEvoConnected(true);
           setQrPolling(false);
           toast.success(t('toastEvoConnected'));
+          if (accountId) {
+            await supabase
+              .from('whatsapp_config')
+              .update({ status: 'connected' })
+              .eq('account_id', accountId);
+          }
           return;
         }
         if (data.qrcode) {
@@ -242,7 +266,7 @@ export function WhatsAppConfig() {
     };
 
     await poll();
-  }, [t]);
+  }, [t, supabase, accountId]);
 
   useEffect(() => {
     // Need both the auth session (`!authLoading`) AND the profile
