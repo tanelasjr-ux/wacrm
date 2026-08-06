@@ -119,21 +119,22 @@ export function SettingsOverview({
       setCountsLoading(false);
     })();
 
-    // WhatsApp connection status — slower, independent.
+    // WhatsApp connection status — slower, independent. `status` is kept
+    // in sync with the live provider (Meta's own save flow; Evolution's
+    // fetchConfig/QR-poll in whatsapp-config.tsx) so reading it directly
+    // works for both providers without a provider-specific health call.
     (async () => {
       setWhatsappLoading(true);
-      const [row, health] = await Promise.allSettled([
-        supabase
-          .from('whatsapp_config')
-          .select('phone_number_id')
-          .eq('account_id', acctId)
-          .maybeSingle(),
-        fetch('/api/whatsapp/config', { cache: 'no-store' }).then((r) => r.json()),
-      ]);
+      const row = await supabase
+        .from('whatsapp_config')
+        .select('provider, phone_number_id, evolution_config, status')
+        .eq('account_id', acctId)
+        .maybeSingle();
       if (cancelled) return;
+      const data = row.data;
       setWhatsapp({
-        configured: row.status === 'fulfilled' && !!row.value.data?.phone_number_id,
-        connected: health.status === 'fulfilled' && !!health.value?.connected,
+        configured: !!data && (data.provider === 'evolution' ? !!data.evolution_config : !!data.phone_number_id),
+        connected: data?.status === 'connected',
       });
       setWhatsappLoading(false);
     })();
