@@ -5,6 +5,10 @@
 # ---------------------------------------------------------------
 FROM node:20-alpine AS deps
 WORKDIR /app
+# Pin npm to the version package-lock.json was generated with — npm's
+# peer-dependency resolution has shifted across patch releases, and a
+# mismatched npm here makes `npm ci` reject an otherwise-valid lock file.
+RUN npm install -g npm@10.9.8
 COPY package.json package-lock.json ./
 RUN npm ci
 
