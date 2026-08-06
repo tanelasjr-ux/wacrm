@@ -17,6 +17,10 @@ import { supabaseAdmin } from '@/lib/automations/admin-client';
 import { dispatchInboundToFlows } from '@/lib/flows/engine';
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply';
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver';
+import {
+  extractEvolutionBase64,
+  persistEvolutionMediaBase64,
+} from '@/lib/whatsapp/evolution-media';
 import type { EvolutionConfig } from '@/types';
 
 export const maxDuration = 60;
@@ -55,17 +59,52 @@ function extractText(data: Record<string, unknown>): string | null {
   );
 }
 
-function extractMediaUrl(data: Record<string, unknown>): string | null {
-  // Evolution sends media as base64 or a URL depending on configuration.
-  // If the instance is set to send URLs, they appear in url / directPath.
+function getMediaMessage(
+  data: Record<string, unknown>,
+): Record<string, unknown> | null {
   const msg = data.message as Record<string, unknown> | undefined;
   if (!msg) return null;
-  const mediaMsg =
+  return (
     (msg.imageMessage as Record<string, unknown> | undefined) ??
     (msg.videoMessage as Record<string, unknown> | undefined) ??
     (msg.documentMessage as Record<string, unknown> | undefined) ??
-    (msg.audioMessage as Record<string, unknown> | undefined);
+    (msg.audioMessage as Record<string, unknown> | undefined) ??
+    null
+  );
+}
+
+/**
+ * Resolves a usable media URL for an inbound message. Evolution's `url`
+ * field always points at WhatsApp's raw encrypted CDN blob (unusable
+ * directly — see evolution-media.ts) so this prefers the base64 payload
+ * Evolution embeds when "Webhook Base64" is enabled, re-hosting it in
+ * our own storage. Falls back to the raw (likely undecryptable) url
+ * only when no base64 is present or the upload fails, so a message is
+ * never dropped outright.
+ */
+async function resolveMediaUrl(
+  data: Record<string, unknown>,
+  accountId: string,
+): Promise<string | null> {
+  const message = data.message as Record<string, unknown> | undefined;
+  const mediaMsg = getMediaMessage(data);
   if (!mediaMsg) return null;
+
+  const base64 = extractEvolutionBase64(message, mediaMsg);
+  if (base64) {
+    const uploaded = await persistEvolutionMediaBase64({
+      admin: supabaseAdmin(),
+      accountId,
+      base64,
+      mimetype: mediaMsg.mimetype as string | undefined,
+      fileName: mediaMsg.fileName as string | undefined,
+    });
+    if (uploaded) return uploaded;
+    console.warn(
+      '[evolution/webhook] base64 upload failed — falling back to the raw Evolution url (likely undecryptable)',
+    );
+  }
+
   return (mediaMsg.url as string | undefined) ?? null;
 }
 
@@ -182,7 +221,7 @@ async function processEvolutionMessage({
   const messageType = (data.messageType as string | undefined) ?? 'conversation';
   const contentType = mapContentType(messageType);
   const contentText = extractText(data);
-  const mediaUrl = extractMediaUrl(data);
+  const mediaUrl = await resolveMediaUrl(data, accountId);
   const evoMessageId = (key.id as string | undefined) ?? '';
 
   // ── Contact ──────────────────────────────────────────────────────────────
