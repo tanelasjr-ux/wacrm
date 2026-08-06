@@ -5,12 +5,13 @@
 # ---------------------------------------------------------------
 FROM node:20-alpine AS deps
 WORKDIR /app
-# Pin npm to the version package-lock.json was generated with — npm's
-# peer-dependency resolution has shifted across patch releases, and a
-# mismatched npm here makes `npm ci` reject an otherwise-valid lock file.
-RUN npm install -g npm@10.9.8
+# package-lock.json was generated on Windows, so it doesn't carry the
+# resolution for Linux/musl-only optional dependencies (e.g. the
+# @swc/helpers version pulled in by a linux-musl-specific package).
+# `npm ci` requires the lock file to be platform-complete and fails on
+# that gap; `npm install` resolves it correctly for the build platform.
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm install
 
 # ---------------------------------------------------------------
 # Stage 2 — build
