@@ -275,6 +275,7 @@ export function WhatsAppConfig() {
           .upsert(
             {
               account_id: accountId,
+              user_id: user?.id,
               provider: 'evolution' as const,
               evolution_config: {
                 server_url: evoServerUrl.trim(),
