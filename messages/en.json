@@ -14,8 +14,89 @@
     "noAccount": "Don't have an account?",
     "createAccount": "Create account"
   },
+  "ForgotPasswordPage": {
+    "checkEmailTitle": "Check your email",
+    "checkEmailDesc": "We've sent a password reset link to <strong>{email}</strong>. Please check your inbox.",
+    "backToSignIn": "Back to sign in",
+    "title": "Reset password",
+    "description": "Enter your email and we'll send you a reset link",
+    "sending": "Sending...",
+    "sendResetLink": "Send reset link"
+  },
+  "SignupPage": {
+    "passwordMismatch": "Passwords do not match",
+    "passwordTooShort": "Password must be at least 6 characters",
+    "checkEmailTitle": "Check your email",
+    "checkEmailDesc": "We've sent a confirmation link to <strong>{email}</strong>. Please check your inbox and click the link to verify your account.",
+    "backToSignIn": "Back to sign in",
+    "titleJoin": "Create account & join",
+    "title": "Create account",
+    "descJoin": "Verify your email, then accept the invitation to join your team.",
+    "desc": "Get started with CRM for WhatsApp",
+    "fullNameLabel": "Full name",
+    "fullNamePlaceholder": "John Doe",
+    "passwordPlaceholder": "At least 6 characters",
+    "confirmPasswordLabel": "Confirm password",
+    "confirmPasswordPlaceholder": "Repeat your password",
+    "creatingAccount": "Creating account...",
+    "createAccount": "Create account",
+    "alreadyHaveAccount": "Already have an account?",
+    "signIn": "Sign in"
+  },
+  "JoinPage": {
+    "verifying": "Verifying invitation…",
+    "failNotFoundTitle": "Invite not found",
+    "failNotFoundBody": "This link doesn't match a valid invitation. Double-check the URL or ask the person who invited you to send a new one.",
+    "failUsedTitle": "Invite already used",
+    "failUsedBody": "This invitation has already been accepted. If that wasn't you, ask the account admin to send a fresh link.",
+    "failExpiredTitle": "Invite expired",
+    "failExpiredBody": "This invitation has expired. Ask the account admin to send a new one — they take a few seconds to generate.",
+    "failServerErrorTitle": "Something went wrong",
+    "failServerErrorBody": "We couldn't verify this invitation right now. Try refreshing the page in a moment.",
+    "tryAgain": "Try again",
+    "createAccountInstead": "Create a new account instead",
+    "signIn": "Sign in",
+    "invitedTo": "You're invited to <account>{accountName}</account>",
+    "youllJoinAs": "You'll join as",
+    "linkValidUntilSuffix": ". Link valid until {date}.",
+    "accepting": "Accepting…",
+    "acceptInvitation": "Accept invitation",
+    "acceptingMovesLogin": "Accepting moves your login into <account>{accountName}</account>. Your empty personal account from signup will be cleaned up.",
+    "conflictDefault": "You are already in another account. Sign in with a different email to join this one.",
+    "toastAcceptFailed": "Failed to accept invitation",
+    "toastWelcome": "Welcome to the team",
+    "toastServerUnreachable": "Could not reach the server",
+    "toastSignOutFailed": "Could not sign out. Try refreshing the page.",
+    "cantJoinTitle": "Can't join {accountName} with this account",
+    "toJoinInstructions": "To join <account>{accountName}</account>, sign out and sign up again with a different email address. The invite link stays valid as long as it hasn't expired.",
+    "staySignedIn": "Stay signed in",
+    "signingOut": "Signing out…",
+    "signOutDifferentEmail": "Sign out & use a different email",
+    "createAccountJoin": "Create account & join",
+    "alreadyHaveAccount": "I already have an account"
+  },
+  "Common": {
+    "loading": "Loading...",
+    "close": "Close",
+    "never": "never",
+    "justNow": "just now",
+    "minutesAgo": "{count}m ago",
+    "hoursAgo": "{count}h ago",
+    "daysAgo": "{count}d ago",
+    "readOnlyGate": "Read-only — your role can't {action}",
+    "gateActions": {
+      "createAutomations": "create automations",
+      "createPipelines": "create pipelines",
+      "createDeals": "create deals",
+      "addOrImportContacts": "add or import contacts",
+      "deleteContacts": "delete contacts",
+      "createFlows": "create flows",
+      "createBroadcasts": "create broadcasts",
+      "sendMessages": "send messages"
+    }
+  },
   "Sidebar": {
-    "title": "CRM Template for WhatsApp",
+    "title": "CRM for WhatsApp",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
     "notifications": "Notifications",
@@ -38,7 +119,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "primaryNavAria": "Primary"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -125,6 +207,56 @@
       "title": "Not enough data yet"
     }
   },
+  "Agents": {
+    "page": {
+      "title": "AI Agents",
+      "description": "Your bring-your-own-key AI agent — set it up, then test it in the playground before it replies to customers in the inbox.",
+      "tabPlayground": "Playground",
+      "tabSetup": "Setup",
+      "tabUsage": "Usage"
+    },
+    "playground": {
+      "notConfigured": "No agent configured yet — finish Setup first.",
+      "replyFailed": "Couldn't get a reply.",
+      "unreachable": "Couldn't reach the agent.",
+      "title": "Playground",
+      "subtitle": "— test replies as if you were a customer",
+      "reset": "Reset",
+      "emptyHint1": "Send a message to see how your agent would reply.",
+      "emptyHint2": "It uses your knowledge base and behaves exactly like the auto-reply bot — including handoff.",
+      "goToSetup": "Not set up yet? Go to Setup",
+      "handoffNote": "Would hand off to a human here",
+      "thinking": "Thinking…",
+      "inputPlaceholder": "Type a customer message…"
+    },
+    "usage": {
+      "loadFailed": "Failed to load usage",
+      "title": "Token usage",
+      "description": "Tokens spent on your provider key by drafts and the auto-reply bot. Counts only — no message content is stored here.",
+      "lastNDays": "Last {days} days",
+      "noUsage": "No AI usage in the last {days} days yet.",
+      "noUsageHint": "This fills in as the assistant drafts and auto-replies.",
+      "totalTokens": "Total tokens",
+      "llmCalls": "LLM calls",
+      "autoReply": "Auto-reply",
+      "drafts": "Drafts",
+      "tokensPerDay": "Tokens per day",
+      "byModel": "By model",
+      "tokCallCount": "{tokens} tok · {count} {count, plural, =1 {call} other {calls}}",
+      "truncatedNotice": "Showing a partial window — usage is high enough that only the most recent records are summarized here."
+    }
+  },
+  "Notifications": {
+    "toastMarkReadFailed": "Failed to mark notification as read",
+    "toastMarkAllFailed": "Failed to mark all as read",
+    "retry": "Retry",
+    "title": "Notifications",
+    "description": "Conversations other teammates assign to you show up here.",
+    "markAllRead": "Mark all as read",
+    "emptyTitle": "No notifications yet",
+    "emptyDesc": "You'll see an alert here when someone assigns you a conversation.",
+    "unreadAria": "Unread"
+  },
   "Inbox": {
     "page": {
       "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account."
@@ -166,7 +298,16 @@
       "selectConversation": "Select a conversation",
       "selectConversationHint": "Choose a conversation from the left to start messaging",
       "today": "Today",
-      "yesterday": "Yesterday"
+      "yesterday": "Yesterday",
+      "toastFailedSend": "Failed to send: {reason}",
+      "toastFailedSendTemplate": "Failed to send template: {reason}",
+      "toastWaitForSend": "Wait for the message to finish sending",
+      "toastReactionFailed": "Reaction failed: {reason}",
+      "toastAssignFailed": "Failed to update assignment",
+      "networkErrorFallback": "network error",
+      "documentFallback": "Document",
+      "customerFallback": "Customer",
+      "unknownFallback": "Unknown"
     },
     "sessionTimer": {
       "expired": "Expired",
@@ -202,7 +343,16 @@
       "send": "Send",
       "quickReplyNamePrompt": "Name this quick reply:",
       "quickReplySaved": "Saved as a quick reply.",
-      "quickReplySaveError": "Couldn't save the quick reply."
+      "quickReplySaveError": "Couldn't save the quick reply.",
+      "aiNotSetUp": "AI isn't set up yet — enable it in Settings → AI Assistant.",
+      "draftFailed": "Couldn't draft a reply.",
+      "noReplyReturned": "The assistant didn't return a reply.",
+      "aiUnreachable": "Couldn't reach the AI assistant.",
+      "fileTooLarge": "File is {size} MB — {kind} limit is {limit} MB.",
+      "uploadFailedGeneric": "Upload failed.",
+      "recordingTooLong": "Recording is too long (over 16 MB).",
+      "voiceNotSupported": "Voice recording isn't supported in this browser.",
+      "micDenied": "Microphone access denied or unavailable."
     },
     "bubble": {
       "photo": "Photo",
@@ -216,7 +366,8 @@
       "interactiveReply": "[Interactive reply]",
       "unsupported": "[Unsupported message type]",
       "aiBadge": "AI",
-      "aiBadgeTitle": "Sent automatically by the AI assistant"
+      "aiBadgeTitle": "Sent automatically by the AI assistant",
+      "sharedImageAlt": "Shared image"
     },
     "actions": {
       "reply": "Reply",
@@ -306,6 +457,7 @@
       "deleteAction": "Delete",
       "showingPagination": "Showing {start}-{end} of {total}",
       "pageCount": "Page {page} of {total}",
+      "selectAllAria": "Select all contacts on this page",
       "deleteContactTitle": "Delete Contact",
       "deleteContactDesc": "Are you sure you want to delete {name}? This action cannot be undone.",
       "cancel": "Cancel",
@@ -349,7 +501,9 @@
       "dupSimilar": "A contact with a very similar number already exists.",
       "loadingTags": "Loading tags...",
       "noTagsAvailable": "No tags available. Create tags in Settings.",
-      "phoneRequired": "Phone number is required"
+      "phoneRequired": "Phone number is required",
+      "toastNotAuthenticated": "Not authenticated",
+      "toastNotLinked": "Your profile is not linked to an account."
     },
     "detailView": {
       "tabs": {
@@ -411,7 +565,8 @@
       "toastCustomFieldsSaved": "Custom fields saved",
       "toastCustomFieldsFailed": "Failed to save custom fields",
       "toastTemplateSent": "Template \"{name}\" sent",
-      "toastTemplateFailed": "Failed to send template: {reason}"
+      "toastTemplateFailed": "Failed to send template: {reason}",
+      "networkErrorFallback": "network error"
     },
     "importModal": {
       "title": "Import Contacts",
@@ -454,7 +609,10 @@
       "toastSkipped_plural": "{count} duplicates skipped",
       "toastFailed": "{count} contact failed to import",
       "toastFailed_plural": "{count} contacts failed to import",
-      "toastError": "Import failed"
+      "toastError": "Import failed",
+      "toastNotAuthenticated": "Not authenticated",
+      "toastNotLinked": "Your profile is not linked to an account.",
+      "moreSuffix": " (+{count} more)"
     },
     "customFields": {
       "title": "Custom fields",
@@ -605,7 +763,8 @@
         "date": "Date"
       },
       "errorLoad": "Failed to load broadcasts",
-      "retry": "Retry"
+      "retry": "Retry",
+      "inProgressAria": "Broadcast in progress"
     },
     "status": {
       "draft": "Draft",
@@ -671,7 +830,8 @@
       "toastNotSignedIn": "Not signed in.",
       "toastNotLinked": "Your profile is not linked to an account.",
       "toastFailedDraft": "Failed to save draft: {error}",
-      "toastDraftSaved": "Draft saved"
+      "toastDraftSaved": "Draft saved",
+      "toastBroadcastFailed": "Broadcast failed"
     },
     "wizard": {
       "next": "Next",
@@ -717,7 +877,11 @@
         "errorLoadTags": "Failed to load tags",
         "errorLoadFields": "Failed to load custom fields",
         "errorCsvParse": "Could not parse CSV file.",
-        "errorCsvMissingPhone": "CSV must have a 'phone' column."
+        "errorCsvMissingPhone": "CSV must have a 'phone' column.",
+        "audienceSummary": "Audience Summary",
+        "calculating": "Calculating…",
+        "estimatedRecipients": "estimated recipients",
+        "selectAudienceTypeHint": "Select an audience type to see the estimate."
       },
       "personalize": {
         "title": "Personalize Variables",
@@ -740,6 +904,10 @@
         "preview": "Preview",
         "previewSample": "Showing preview with sample data.",
         "noPreview": "Preview not available.",
+        "headerPreviewAlt": "Header preview",
+        "enterValuePlaceholder": "Enter value...",
+        "mediaUrlRequiredError": "A media URL is required to send this template.",
+        "invalidUrlError": "Enter a valid http(s) URL.",
         "fieldMap": {
           "name": "Name",
           "phone": "Phone",
@@ -765,9 +933,35 @@
         "sending": "Sending...",
         "preparing": "Preparing...",
         "progressDesc": "Processing {current} of {total} recipients...",
-        "toastFailedPreview": "Failed to load preview data"
+        "toastFailedPreview": "Failed to load preview data",
+        "estimatedReach": "Estimated Reach",
+        "language": "Language"
       }
     }
+  },
+  "Interactive": {
+    "replyButtons": "Reply buttons",
+    "list": "List",
+    "body": "Body",
+    "bodyPlaceholder": "What the customer reads above the options",
+    "header": "Header (optional)",
+    "footer": "Footer (optional)",
+    "showReplyIds": "Show reply IDs (advanced)",
+    "preview": "Preview",
+    "buttonsCount": "Buttons ({count}/{max})",
+    "idPlaceholder": "id",
+    "buttonLabelPlaceholder": "Button label",
+    "addButton": "Add button",
+    "listButtonLabel": "List button label",
+    "rowsCount": "Rows ({count}/{max})",
+    "sectionTitlePlaceholder": "Section title (optional)",
+    "rowTitlePlaceholder": "Row title",
+    "descriptionPlaceholder": "Description (optional)",
+    "addRow": "Add row",
+    "addSection": "Add section",
+    "bodyPreviewPlaceholder": "Message body…",
+    "buttonFallback": "Button",
+    "menuFallback": "Menu"
   },
   "Automations": {
     "list": {
@@ -790,6 +984,37 @@
       "cancel": "Cancel",
       "deleteTitle": "Delete automation",
       "deleteDesc": "This permanently removes {name} and its execution history. This cannot be undone.",
+      "activeAria": "active",
+      "openMenuAria": "Open menu",
+      "loadFailedGeneric": "Failed to load automations",
+      "templates": {
+        "welcome_message": {
+          "name": "Welcome Message",
+          "description": "Auto-reply to first-time contacts with a greeting."
+        },
+        "out_of_office": {
+          "name": "Out of Office",
+          "description": "Auto-reply during off-hours so nobody is left waiting."
+        },
+        "lead_qualifier": {
+          "name": "Lead Qualifier",
+          "description": "Ask qualification questions to filter inbound leads."
+        },
+        "follow_up_reminder": {
+          "name": "Follow-up Reminder",
+          "description": "Send a nudge if a contact has not replied within 24 hours."
+        }
+      },
+      "triggerLabels": {
+        "new_message_received": "New Message",
+        "first_inbound_message": "First Message from Contact",
+        "keyword_match": "Keyword Match",
+        "new_contact_created": "New Contact",
+        "conversation_assigned": "Conversation Assigned",
+        "tag_added": "Tag Added",
+        "time_based": "Time-Based",
+        "interactive_reply": "Button / List Reply"
+      },
       "toasts": {
         "activated": "Automation activated",
         "paused": "Automation paused",
@@ -881,6 +1106,7 @@
       "replyIdsHelp": "Comma-separated button/list-row ids to match, exact. Use the same ids you set on a Send Buttons / Send List step.",
       "schedule": "Schedule",
       "scheduleHint": "Cron expression (e.g. 0 9 * * 1-5)",
+      "schedulePlaceholder": "Cron expression or HH:mm",
       "active": "Active",
       "activeAria": "Active",
       "save": "Save",
@@ -933,6 +1159,8 @@
         "no": "No"
       },
       "addStep": "Add step",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
       "config": {
         "messageText": "Message text",
         "placeholderMessageText": "Hi! Thanks for reaching out…",
@@ -978,6 +1206,21 @@
     }
   },
   "Flows": {
+    "header": {
+      "backToFlows": "Back to Flows",
+      "namePlaceholder": "Flow name",
+      "nameAria": "Flow name",
+      "unsavedTitle": "Unsaved changes — hit Save to persist",
+      "edited": "Edited",
+      "runs": "Runs",
+      "delete": "Delete",
+      "pause": "Pause",
+      "fixIssuesTitle": "Fix the issues below before activating",
+      "activate": "Activate",
+      "save": "Save",
+      "descPlaceholder": "Add a short description (internal — customers don't see this)",
+      "descAria": "Flow description"
+    },
     "list": {
       "title": "Flows",
       "beta": "Beta",
@@ -989,6 +1232,7 @@
       "loadError": "Couldn't load flows.",
       "createError": "Couldn't create flow.",
       "cloneError": "Clone failed",
+      "cloneErrorWithStatus": "Clone failed: {status}",
       "deleteConfirm": "Delete \"{name}\"? Any active runs will end immediately.",
       "deleteSuccess": "Flow deleted.",
       "deleteError": "Couldn't delete flow.",
@@ -1009,7 +1253,21 @@
       "triggerKeywordNone": "Triggers on keyword (none set)",
       "triggerKeyword": "Triggers on: {keywords}",
       "triggerFirstInbound": "Triggers on a contact's first-ever inbound message",
-      "triggerManual": "Manual trigger"
+      "triggerManual": "Manual trigger",
+      "templates": {
+        "welcome_menu": {
+          "name": "Welcome menu",
+          "description": "Greet customers who type a keyword and route them to the right agent based on whether they're new or existing."
+        },
+        "faq_bot": {
+          "name": "FAQ bot",
+          "description": "Answer common questions automatically. Customer picks a topic from a list; the bot replies with the answer and ends."
+        },
+        "lead_capture": {
+          "name": "Lead capture",
+          "description": "Greet first-time inbounds, capture name + email + company, then hand off to sales with the answers in the note."
+        }
+      }
     },
     "edit": {
       "notFound": "Flow not found.",
@@ -1057,6 +1315,7 @@
       "badgeEntry": "Entry",
       "noNodesYet": "No nodes yet.",
       "deleteNode": "Delete node",
+      "editorViewAria": "Editor view",
       "canvasView": "Canvas",
       "listView": "List",
       "noNodeSelected": "No node selected",
@@ -1083,6 +1342,7 @@
         "rowTitlePlaceholder": "Row title (≤24)",
         "addRow": "Add row",
         "addSection": "Add section",
+        "removeSection": "Remove section",
         "ifLabel": "If",
         "capturedVariable": "Captured variable",
         "contactHasTag": "Contact has tag",
@@ -1118,7 +1378,10 @@
         "filenamePlaceholder": "invoice.pdf",
         "advanceAfterSending": "After sending, advance to",
         "pickNextNode": "Pick a next node…",
-        "none": "— None —"
+        "none": "— None —",
+        "fileTooLargeGeneric": "File is {size} MB — limit is 16 MB.",
+        "uploadSuccess": "File uploaded.",
+        "uploadFailedGeneric": "Upload failed."
       },
       "categories": {
         "messaging": "Messaging",
@@ -1171,14 +1434,75 @@
     "validation": {
       "noIssues": "No issues. Ready to activate.",
       "summary": "{errorCount} {errorCount, plural, =1 {error} other {errors}}, {warningCount} {warningCount, plural, =1 {warning} other {warnings}}",
-      "jumpToNode": "Jump to node {key}"
+      "jumpToNode": "Jump to node {key}",
+      "nameRequired": "Flow name is required.",
+      "entryNodeRequired": "Pick an entry node before activating.",
+      "noNodes": "A flow needs at least one node before activation.",
+      "entryNodeMissing": "Entry node \"{key}\" doesn't exist.",
+      "duplicateNodeKey": "Duplicate node_key \"{key}\".",
+      "nodeUnreachable": "Node \"{key}\" is unreachable from the entry node.",
+      "keywordRequired": "Keyword triggers need at least one keyword.",
+      "blankKeywords": "{count} {count, plural, =1 {keyword is} other {keywords are}} blank — they won't match anything.",
+      "startNeedsNext": "Start node must point to a next node.",
+      "startNextMissing": "Start points to non-existent node \"{key}\".",
+      "sendMessageNeedsText": "Send-message node needs a text body.",
+      "sendMessageNeedsNext": "Send-message node must point to a next node.",
+      "sendMessageNextMissing": "Send-message points to non-existent node \"{key}\".",
+      "sendMediaNeedsType": "Send-media node needs a media type (image, video, or document).",
+      "sendMediaNeedsFile": "Send-media node needs a file (upload one before activating).",
+      "captionTooLong": "Caption exceeds {limit} chars (WhatsApp limit).",
+      "sendMediaNeedsNext": "Send-media node must point to a next node.",
+      "sendMediaNextMissing": "Send-media points to non-existent node \"{key}\".",
+      "sendButtonsNeedsText": "Send-buttons node needs a text body.",
+      "sendButtonsNeedsOne": "Send-buttons needs at least one button.",
+      "tooManyButtons": "WhatsApp allows at most {limit} buttons per message.",
+      "buttonNeedsReplyId": "Button {index} needs a reply id.",
+      "duplicateButtonReplyId": "Duplicate button reply id \"{id}\".",
+      "buttonNeedsTitle": "Button {index} needs a title.",
+      "buttonTitleTooLong": "Button {index} title is over {limit} chars (WhatsApp limit).",
+      "buttonNeedsNext": "Button {index} needs a next node.",
+      "buttonNextMissing": "Button {index} points to non-existent node \"{key}\".",
+      "sendListNeedsText": "Send-list node needs a text body.",
+      "sendListNeedsButtonLabel": "Send-list needs a button label (the tap-to-expand text).",
+      "sendListNeedsRow": "Send-list needs at least one row.",
+      "tooManyRows": "Send-list allows at most {limit} rows total across sections.",
+      "rowNeedsReplyId": "Row {row} in section {section} needs a reply id.",
+      "duplicateRowReplyId": "Duplicate list row id \"{id}\".",
+      "rowNeedsTitle": "Row {row} needs a title.",
+      "rowTitleTooLong": "Row {row} title exceeds {limit} chars.",
+      "rowDescriptionTooLong": "Row {row} description exceeds {limit} chars.",
+      "rowNeedsNext": "Row {row} needs a next node.",
+      "rowNextMissing": "Row {row} points to non-existent node \"{key}\".",
+      "collectInputNeedsPrompt": "Collect-input needs a prompt to send the customer.",
+      "collectInputNeedsVarKey": "Collect-input needs a var_key to store the answer under.",
+      "collectInputVarKeyInvalid": "var_key \"{key}\" must be alphanumeric+underscore and start with a letter or underscore.",
+      "collectInputNeedsNext": "Collect-input must point to a next node.",
+      "collectInputNextMissing": "Collect-input points to non-existent node \"{key}\".",
+      "conditionNeedsSubject": "Condition needs a subject (var / tag / contact_field).",
+      "conditionNeedsSubjectKey": "Condition needs a subject_key (var name, tag id, or field name).",
+      "conditionNeedsOperator": "Condition needs an operator.",
+      "conditionValueHint": "Operator \"{operator}\" usually expects a comparison value — empty value will only match empty subjects.",
+      "conditionBranchNeeded": "Condition needs a node for the \"{branchWord}\" branch.",
+      "conditionBranchMissing": "Condition's \"{branch}\" points to non-existent node \"{key}\".",
+      "setTagNeedsMode": "Set-tag needs a mode (add or remove).",
+      "setTagNeedsTag": "Set-tag needs a tag to apply.",
+      "setTagNeedsNext": "Set-tag must point to a next node.",
+      "setTagNextMissing": "Set-tag points to non-existent node \"{key}\".",
+      "unknownNodeType": "Unknown node type \"{type}\"."
     },
     "editorState": {
       "saved": "Saved.",
       "fixIssues": "Fix the issues below before activating.",
       "statusActivated": "Flow activated.",
       "statusArchived": "Archived.",
-      "statusDraft": "Saved as draft."
+      "statusDraft": "Saved as draft.",
+      "saveFailedWithStatus": "Save failed: {status}",
+      "saveFailedGeneric": "Save failed",
+      "statusUpdateFailedWithStatus": "Status update failed: {status}",
+      "statusUpdateFailedGeneric": "Status update failed",
+      "deleteFailedWithStatus": "Delete failed: {status}",
+      "deleteFailedGeneric": "Delete failed",
+      "deleteConfirm": "Delete \"{name}\"? Any active runs end immediately. This can't be undone."
     },
     "summary": {
       "options": "{count} {count, plural, =1 {option} other {options}}",
@@ -1202,6 +1526,7 @@
   "Settings": {
     "pageTitle": "Settings",
     "pageDesc": "Everything in one place — your account and your workspace. Pick a section to manage it.",
+    "sectionsAria": "Settings sections",
     "overview": {
       "notSetup": "Not set up yet",
       "connected": "Connected",
@@ -1248,7 +1573,14 @@
       "removeDialogDesc": "Remove <bold>{name}</bold> from the account? They'll be signed out of this account and given a fresh personal account on their next sign-in. Their login isn't deleted.",
       "cancel": "Cancel",
       "removing": "Removing...",
-      "removeBtn": "Remove member"
+      "removeBtn": "Remove member",
+      "toastLoadMembersFailed": "Failed to load members",
+      "toastLoadInvitationsFailed": "Failed to load invitations",
+      "toastServerUnreachable": "Could not reach the server",
+      "toastUpdateRoleFailed": "Failed to update role",
+      "toastRemoveMemberFailed": "Failed to remove member",
+      "toastRevokeFailed": "Failed to revoke invitation",
+      "memberAltFallback": "Member"
     },
     "invite": {
       "inviteCreated": "Invite created",
@@ -1276,7 +1608,10 @@
       "labelTooLong": "Label must be {max} characters or fewer",
       "copied": "Invite link copied",
       "clipboardBlocked": "Clipboard blocked — copy the link manually",
-      "whatsappMessage": "Join {accountName} on wacrm using this link (valid for {expiresInDays} days): {url}"
+      "whatsappMessage": "Join {accountName} on Tanelas CRM using this link (valid for {expiresInDays} days): {url}",
+      "toastCreateFailed": "Failed to create invitation",
+      "toastServerUnreachable": "Could not reach the server. Try again?",
+      "defaultAccountName": "our Tanelas CRM account"
     },
     "tagsAndFields": {
       "title": "Fields & tags",
@@ -1356,6 +1691,9 @@
       "headerDocument": "Document",
       "headerTextPlaceholder": "Header text (max 60 chars, optional {{1}})",
       "headerSampleAria": "Sample value for header variable",
+      "headerTextAria": "Header text",
+      "qualityScoreTitle": "Meta quality score",
+      "headerSampleAlt": "Header sample",
       "headerSamplePlaceholder": "Sample value for {{1}} (required for Meta review)",
       
       "uploadImage": "Upload image",
@@ -1396,13 +1734,15 @@
       "submitApproval": "Submit for Approval",
       
       "deleteDialogTitle": "Delete template?",
-      "deleteMetaDesc": "\"{name}\" will be deleted from Meta and from wacrm. Active broadcasts using this template will start failing on their next send. This can't be undone.",
-      "deleteLocalDesc": "\"{name}\" will be deleted from wacrm. It was never submitted to Meta, so no remote cleanup is needed.",
+      "deleteMetaDesc": "\"{name}\" will be deleted from Meta and from Tanelas CRM. Active broadcasts using this template will start failing on their next send. This can't be undone.",
+      "deleteLocalDesc": "\"{name}\" will be deleted from Tanelas CRM. It was never submitted to Meta, so no remote cleanup is needed.",
       "deleting": "Deleting…",
       "delete": "Delete",
       
       "toastLoadFailed": "Failed to load templates",
       "toastSubmitFailed": "Failed to submit",
+      "editFailedWithStatus": "Edit failed (HTTP {status})",
+      "submitFailedWithStatus": "Submit failed (HTTP {status})",
       "toastSubmitEditSuccess": "Edit submitted — Meta typically reviews within 24 hours.",
       "toastSubmitNewSuccess": "Submitted to Meta — typical review time is 24 hours. Status updates automatically.",
       "toastSaveEditDry": "Template updated (dry-run — no Meta call)",
@@ -1410,6 +1750,9 @@
       "toastSyncCount": "Synced {total} {total, plural, =1 {template} other {templates}} from Meta",
       "toastSyncDetails": " ({inserted} new, {updated} updated)",
       "toastSyncFailed": "Failed to sync: {preview}",
+      "syncFailedWithStatus": "Sync failed (HTTP {status})",
+      "moreErrorsSuffix": ", +{count} more",
+      "deleteFailedWithStatus": "Delete failed (HTTP {status})",
       "toastSyncTruncated": "Synced the first 2000 templates only — your account has more. Sync again to continue, or contact support if this persists.",
       "toastSyncError": "Failed to sync templates",
       "toastDeleteSuccess": "Template deleted",
@@ -1417,7 +1760,41 @@
       "toastInvalidImage": "Header image must be a JPEG or PNG.",
       "toastImageTooLarge": "Image is {size} MB — Meta's limit is 5 MB.",
       "toastUploadSuccess": "Image uploaded.",
-      "toastUploadFailed": "Upload failed."
+      "toastUploadFailed": "Upload failed.",
+      "categoryMarketing": "Marketing",
+      "categoryUtility": "Utility",
+      "categoryAuthentication": "Authentication",
+      "status": {
+        "draft": "Draft",
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "paused": "Paused",
+        "disabled": "Disabled",
+        "inAppeal": "In Appeal",
+        "pendingDeletion": "Pending Deletion"
+      }
+    },
+    "quickReplies": {
+      "title": "Quick replies",
+      "description": "Reusable snippets — plain text or a saved interactive message — that agents can insert from the inbox composer.",
+      "new": "New quick reply",
+      "empty": "No quick replies yet. Create one to reuse it across conversations.",
+      "editTitle": "Edit quick reply",
+      "newTitle": "New quick reply",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Business hours",
+      "kindText": "Text",
+      "kindInteractive": "Interactive",
+      "contentPlaceholder": "The message text to insert",
+      "cancel": "Cancel",
+      "save": "Save",
+      "toastNameRequired": "Give the quick reply a name.",
+      "toastSaveFailed": "Couldn't save the quick reply.",
+      "toastUpdated": "Quick reply updated.",
+      "toastCreated": "Quick reply created.",
+      "deleteConfirm": "Delete this quick reply?",
+      "toastDeleteFailed": "Couldn't delete the quick reply."
     },
     "roles": {
       "admin": "Admin",
@@ -1439,7 +1816,7 @@
       "notConnected": "Not Connected",
       "connectedDesc": "Your access token authenticates with Meta. See Registration status below for whether webhooks are actually wired.",
       "notConnectedDesc": "Configure your Meta API credentials below to connect your WhatsApp Business account.",
-      "registered": "Registered — Meta will deliver events to wacrm",
+      "registered": "Registered — Meta will deliver events to Tanelas CRM",
       "notRegistered": "Not registered — Meta will not deliver events",
       "verifyWithMeta": "Verify with Meta",
       "subscribedSince": "Subscribed since {date}. Click Verify with Meta if events stop arriving.",
@@ -1463,7 +1840,7 @@
       "twoStepPin": "Two-step verification PIN",
       "optional": "(optional)",
       "pinPlaceholder": "6-digit PIN from Meta WhatsApp Manager",
-      "pinHint": "Needed only to wire inbound messages for a production number. Set it in Meta Business Manager → WhatsApp Accounts → Phone Numbers → Two-step verification, then paste it here so wacrm can subscribe the number — otherwise Meta routes inbound events to whichever app last claimed it (the symptom that hits second numbers under a shared WABA). Meta test numbers have no PIN and are pre-registered — leave this blank for them. Leaving it blank also keeps an existing registration untouched.",
+      "pinHint": "Needed only to wire inbound messages for a production number. Set it in Meta Business Manager → WhatsApp Accounts → Phone Numbers → Two-step verification, then paste it here so Tanelas CRM can subscribe the number — otherwise Meta routes inbound events to whichever app last claimed it (the symptom that hits second numbers under a shared WABA). Meta test numbers have no PIN and are pre-registered — leave this blank for them. Leaving it blank also keeps an existing registration untouched.",
       "webhookTitle": "Webhook Configuration",
       "webhookDesc": "Use this URL as your webhook callback in the Meta App Dashboard.",
       "webhookUrl": "Webhook Callback URL",
@@ -1493,7 +1870,53 @@
       "step4_3": "Paste the <strong class=\"text-foreground\">Webhook Callback URL</strong> from above",
       "step4_4": "Enter the same <strong class=\"text-foreground\">Verify Token</strong> you set here",
       "step4_5": "Subscribe to \"messages\" webhook field",
-      "metaDocs": "Meta WhatsApp API Documentation"
+      "metaDocs": "Meta WhatsApp API Documentation",
+      "toastLoadFailed": "Failed to load WhatsApp configuration",
+      "toastQrTimeout": "QR code timed out. Please try again.",
+      "toastEvoConnected": "WhatsApp connected via Evolution API!",
+      "toastEvoFieldsRequired": "Server URL, Instance Name, and API Key are required",
+      "toastSaveFailed": "Failed to save configuration",
+      "toastEvoSaved": "Evolution API configuration saved.",
+      "toastPhoneIdRequired": "Phone Number ID is required",
+      "toastAccessTokenRequiredInitial": "Access Token is required for initial setup",
+      "toastReenterToken": "Please re-enter the Access Token to save changes",
+      "toastRegisterFailed": "Saved, but Meta couldn't register the number: {reason}",
+      "toastRegistrationSkipped": "Credentials saved and verified. Inbound registration was skipped (no PIN) — see Registration status below.",
+      "toastLiveNamed": "Live — {name} can now receive events.",
+      "toastConnectedGeneric": "WhatsApp connected. Events will start flowing within a minute.",
+      "toastConnectedTo": "Connected to {name}",
+      "toastApiConnectionSuccess": "API connection successful",
+      "toastApiConnectionFailed": "API connection failed",
+      "toastConnectionTestFailed": "Connection test failed. Check network and try again.",
+      "toastRegistrationLive": "Number is fully wired — Meta is delivering events.",
+      "toastRegistrationNotLive": "Number is not fully registered. See the checks below for which step failed.",
+      "toastVerifyUnreachable": "Could not reach the verification endpoint.",
+      "confirmReset": "This will delete the current WhatsApp config so you can re-enter it. Continue?",
+      "toastResetFailed": "Failed to reset configuration",
+      "toastResetSuccess": "Configuration cleared. You can now re-enter your credentials.",
+      "toastWebhookCopied": "Webhook URL copied to clipboard",
+      "providerMeta": "Meta (Official)",
+      "providerEvolution": "Evolution API",
+      "phoneNumberIdPlaceholder": "e.g. 100234567890123",
+      "wabaIdPlaceholder": "e.g. 100234567890456",
+      "evoServerUrl": "Server URL",
+      "evoServerUrlPlaceholder": "https://evo.yourserver.com",
+      "evoInstanceName": "Instance Name",
+      "evoInstanceNamePlaceholder": "my-instance",
+      "evoApiKey": "API Key",
+      "evoApiKeyPlaceholder": "Your Evolution API key",
+      "evoWebhookSecret": "Webhook Secret (optional)",
+      "evoWebhookSecretPlaceholder": "Leave empty if not configured",
+      "evoWebhookSecretHint": "Match the secret set in your Evolution instance webhook settings.",
+      "evoConnectViaQr": "Connect via QR Code",
+      "evoConnectedTitle": "Connected",
+      "evoConnectedDesc": "WhatsApp is connected via Evolution API.",
+      "evoWebhookConfigureHint": "Configure your Evolution webhook URL to:",
+      "qrModalTitle": "Scan QR Code",
+      "qrModalInstructions": "Open WhatsApp on your phone → Linked Devices → Link a Device",
+      "qrCodeAlt": "WhatsApp QR Code",
+      "qrModalConnected": "Connected!",
+      "close": "Close"
     },
     "sections": {
       "overview": "Overview",
@@ -1520,6 +1943,7 @@
       "remove": "Remove",
       "photoHint": "PNG, JPG, WebP, or GIF. Up to 2 MB.",
       "displayName": "Display name",
+      "displayNamePlaceholder": "Ada Lovelace",
       "email": "Email",
       "emailChangeHint": "Check the inbox for <bold>{oldEmail}</bold> and <bold>{newEmail}</bold> — both need to confirm before the change takes effect.",
       "accountDetails": "Account details",
@@ -1563,7 +1987,9 @@
       "cancel": "Cancel",
       "signingOut": "Signing out…",
       "signOutEverywhere": "Sign out everywhere",
-      "signOutFailed": "Sign-out failed: {message}"
+      "signOutFailed": "Sign-out failed: {message}",
+      "unknownError": "Unknown error",
+      "avatarAltFallback": "Avatar"
     },
     "appearance": {
       "title": "Appearance",
@@ -1572,7 +1998,26 @@
       "useMode": "Use {mode} mode",
       "active": "Active",
       "accentColor": "Accent color",
-      "useTheme": "Use {name} theme"
+      "useTheme": "Use {name} theme",
+      "colorModeAria": "Color mode",
+      "modeNames": {
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "themeNames": {
+        "violet": "Violet",
+        "emerald": "Emerald",
+        "cobalt": "Cobalt",
+        "amber": "Amber",
+        "rose": "Rose"
+      },
+      "themeTaglines": {
+        "violet": "The default — confident, slightly playful.",
+        "emerald": "Growth-coded, nods at messaging without copying WhatsApp green.",
+        "cobalt": "Clean B2B-SaaS blue — calm and product-y.",
+        "amber": "Warm and friendly — feels good for SMB teams.",
+        "rose": "Bold and modern — D2C, creator-economy, lifestyle."
+      }
     },
     "security": {
       "title": "Login & security",
@@ -1614,7 +2059,16 @@
       "newKeyTitle": "New API key",
       "newKeyDesc": "Name it after the integration that will use it, and grant only the scopes it needs.",
       "done": "Done",
-      "networkError": "Could not reach the server"
+      "networkError": "Could not reach the server",
+      "scopeDescriptions": {
+        "messages:send": "Send WhatsApp messages",
+        "messages:read": "Read messages and their delivery status",
+        "contacts:read": "List and read contacts",
+        "contacts:write": "Create and update contacts",
+        "conversations:read": "List and read conversations",
+        "broadcasts:send": "Launch broadcast campaigns",
+        "webhooks:manage": "Register and manage outbound event webhooks"
+      }
     },
     "deals": {
       "title": "Deals & currency",
@@ -1626,11 +2080,28 @@
       "save": "Save",
       "saving": "Saving...",
       "saveFailed": "Failed to save default currency",
-      "saveSuccess": "Default currency updated"
+      "saveSuccess": "Default currency updated",
+      "currencyNames": {
+        "USD": "US Dollar",
+        "EUR": "Euro",
+        "GBP": "British Pound",
+        "INR": "Indian Rupee",
+        "AUD": "Australian Dollar",
+        "CAD": "Canadian Dollar",
+        "BRL": "Brazilian Real",
+        "JPY": "Japanese Yen",
+        "CNY": "Chinese Yuan",
+        "AED": "UAE Dirham",
+        "ZAR": "South African Rand",
+        "NGN": "Nigerian Naira",
+        "SGD": "Singapore Dollar",
+        "MXN": "Mexican Peso",
+        "COP": "Colombian Peso"
+      }
     },
     "aiConfig": {
       "title": "Agent setup",
-      "description": "Bring your own OpenAI or Anthropic key. wacrm calls the provider directly with your key — no per-seat AI fees, and your data stays yours. This powers AI-drafted replies in the inbox, the auto-reply bot, and the Playground.",
+      "description": "Bring your own OpenAI or Anthropic key. Tanelas CRM calls the provider directly with your key — no per-seat AI fees, and your data stays yours. This powers AI-drafted replies in the inbox, the auto-reply bot, and the Playground.",
       "adminOnlyConfig": "Only admins and owners can change the AI configuration.",
       "loadFailed": "Failed to load AI configuration",
       "providerAndKey": "Provider & key",
@@ -1693,7 +2164,9 @@
       "addDoc": "Add document",
       "reindex": "Reindex",
       "reindexTooltip": "Re-embed all documents (e.g. after adding an embeddings key)",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "editAction": "Edit",
+      "deleteAction": "Delete"
     }
   }
 }

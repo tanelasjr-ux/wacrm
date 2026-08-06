@@ -197,11 +197,11 @@ export function WhatsAppConfig() {
       }
     } catch (err) {
       console.error('fetchConfig error:', err);
-      toast.error('Failed to load WhatsApp configuration');
+      toast.error(t('toastLoadFailed'));
     } finally {
       setLoading(false);
     }
-  }, [supabase]);
+  }, [supabase, t]);
 
   const pollQrCode = useCallback(async () => {
     qrPollCancelledRef.current = false;
@@ -217,7 +217,7 @@ export function WhatsAppConfig() {
       if (qrPollCancelledRef.current || attempts >= maxAttempts) {
         if (!qrPollCancelledRef.current) {
           setQrPolling(false);
-          toast.error('QR code timed out. Please try again.');
+          toast.error(t('toastQrTimeout'));
         }
         return;
       }
@@ -229,7 +229,7 @@ export function WhatsAppConfig() {
         if (data.connected) {
           setEvoConnected(true);
           setQrPolling(false);
-          toast.success('WhatsApp connected via Evolution API!');
+          toast.success(t('toastEvoConnected'));
           return;
         }
         if (data.qrcode) {
@@ -242,7 +242,7 @@ export function WhatsAppConfig() {
     };
 
     await poll();
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // Need both the auth session (`!authLoading`) AND the profile
@@ -264,7 +264,7 @@ export function WhatsAppConfig() {
   async function handleSave() {
     if (provider === 'evolution') {
       if (!evoServerUrl.trim() || !evoInstanceName.trim() || !evoApiKey.trim()) {
-        toast.error('Server URL, Instance Name, and API Key are required');
+        toast.error(t('toastEvoFieldsRequired'));
         return;
       }
 
@@ -291,15 +291,15 @@ export function WhatsAppConfig() {
           );
 
         if (error) {
-          toast.error(error.message || 'Failed to save configuration');
+          toast.error(error.message || t('toastSaveFailed'));
           return;
         }
 
-        toast.success('Evolution API configuration saved.');
+        toast.success(t('toastEvoSaved'));
         if (accountId) await fetchConfig(accountId);
       } catch (err) {
         console.error('Save error:', err);
-        toast.error('Failed to save configuration');
+        toast.error(t('toastSaveFailed'));
       } finally {
         setSaving(false);
       }
@@ -308,11 +308,11 @@ export function WhatsAppConfig() {
 
     // Meta path
     if (!phoneNumberId.trim()) {
-      toast.error('Phone Number ID is required');
+      toast.error(t('toastPhoneIdRequired'));
       return;
     }
     if (!config && (!accessToken.trim() || !tokenEdited)) {
-      toast.error('Access Token is required for initial setup');
+      toast.error(t('toastAccessTokenRequiredInitial'));
       return;
     }
 
@@ -342,7 +342,7 @@ export function WhatsAppConfig() {
         // server. But our POST handler requires an access_token to verify
         // with Meta. If the user didn't change the token, we need to signal
         // that. Simplest: require token re-entry if they're updating.
-        toast.error('Please re-enter the Access Token to save changes');
+        toast.error(t('toastReenterToken'));
         setSaving(false);
         return;
       }
@@ -356,7 +356,7 @@ export function WhatsAppConfig() {
       const data = await res.json();
 
       if (!res.ok) {
-        toast.error(data.error || 'Failed to save configuration');
+        toast.error(data.error || t('toastSaveFailed'));
         setSaving(false);
         return;
       }
@@ -369,7 +369,7 @@ export function WhatsAppConfig() {
       //                         is human-readable from Meta.
       if (data.registered === false && data.registration_error) {
         toast.error(
-          `Saved, but Meta couldn't register the number: ${data.registration_error}`,
+          t('toastRegisterFailed', { reason: data.registration_error }),
           { duration: 12000 },
         );
       } else if (data.registration_skipped) {
@@ -378,15 +378,15 @@ export function WhatsAppConfig() {
         // Don't claim the number is "Live" — point at the
         // Registration status banner instead.
         toast.success(
-          'Credentials saved and verified. Inbound registration was skipped (no PIN) — see Registration status below.',
+          t('toastRegistrationSkipped'),
           { duration: 10000 },
         );
         setPin('');
       } else {
         toast.success(
           data.phone_info?.verified_name
-            ? `Live — ${data.phone_info.verified_name} can now receive events.`
-            : 'WhatsApp connected. Events will start flowing within a minute.',
+            ? t('toastLiveNamed', { name: data.phone_info.verified_name })
+            : t('toastConnectedGeneric'),
         );
         // Clear the PIN so subsequent saves don't accidentally
         // re-register (which would void the active subscription if
@@ -397,7 +397,7 @@ export function WhatsAppConfig() {
       if (accountId) await fetchConfig(accountId);
     } catch (err) {
       console.error('Save error:', err);
-      toast.error('Failed to save configuration');
+      toast.error(t('toastSaveFailed'));
     } finally {
       setSaving(false);
     }
@@ -415,19 +415,19 @@ export function WhatsAppConfig() {
         setStatusMessage('');
         toast.success(
           payload.phone_info?.verified_name
-            ? `Connected to ${payload.phone_info.verified_name}`
-            : 'API connection successful'
+            ? t('toastConnectedTo', { name: payload.phone_info.verified_name })
+            : t('toastApiConnectionSuccess')
         );
       } else {
         setConnectionStatus('disconnected');
         setResetReason(payload.needs_reset ? 'token_corrupted' : payload.reason === 'meta_api_error' ? 'meta_api_error' : null);
         setStatusMessage(payload.message || '');
-        toast.error(payload.message || 'API connection failed');
+        toast.error(payload.message || t('toastApiConnectionFailed'));
       }
     } catch (err) {
       console.error('Test connection error:', err);
       setConnectionStatus('disconnected');
-      toast.error('Connection test failed. Check network and try again.');
+      toast.error(t('toastConnectionTestFailed'));
     } finally {
       setTesting(false);
     }
@@ -443,24 +443,24 @@ export function WhatsAppConfig() {
       const data = (await res.json()) as RegistrationProbe;
       setRegistrationProbe(data);
       if (data.live) {
-        toast.success('Number is fully wired — Meta is delivering events.');
+        toast.success(t('toastRegistrationLive'));
       } else {
         toast.error(
-          'Number is not fully registered. See the checks below for which step failed.',
+          t('toastRegistrationNotLive'),
           { duration: 8000 },
         );
       }
       if (accountId) await fetchConfig(accountId);
     } catch (err) {
       console.error('verify-registration failed:', err);
-      toast.error('Could not reach the verification endpoint.');
+      toast.error(t('toastVerifyUnreachable'));
     } finally {
       setVerifyingRegistration(false);
     }
   }
 
   async function handleReset() {
-    if (!confirm('This will delete the current WhatsApp config so you can re-enter it. Continue?')) {
+    if (!confirm(t('confirmReset'))) {
       return;
     }
 
@@ -470,11 +470,11 @@ export function WhatsAppConfig() {
       const data = await res.json();
 
       if (!res.ok) {
-        toast.error(data.error || 'Failed to reset configuration');
+        toast.error(data.error || t('toastResetFailed'));
         return;
       }
 
-      toast.success('Configuration cleared. You can now re-enter your credentials.');
+      toast.success(t('toastResetSuccess'));
       setConfig(null);
       setPhoneNumberId('');
       setWabaId('');
@@ -486,7 +486,7 @@ export function WhatsAppConfig() {
       setStatusMessage('');
     } catch (err) {
       console.error('Reset error:', err);
-      toast.error('Failed to reset configuration');
+      toast.error(t('toastResetFailed'));
     } finally {
       setResetting(false);
     }
@@ -494,7 +494,7 @@ export function WhatsAppConfig() {
 
   function handleCopyWebhookUrl() {
     navigator.clipboard.writeText(webhookUrl);
-    toast.success('Webhook URL copied to clipboard');
+    toast.success(t('toastWebhookCopied'));
   }
 
   if (loading) {
@@ -529,14 +529,14 @@ export function WhatsAppConfig() {
             variant={provider === 'meta' ? 'default' : 'outline'}
             onClick={() => setProvider('meta')}
           >
-            Meta (Official)
+            {t('providerMeta')}
           </Button>
           <Button
             type="button"
             variant={provider === 'evolution' ? 'default' : 'outline'}
             onClick={() => setProvider('evolution')}
           >
-            Evolution API
+            {t('providerEvolution')}
           </Button>
         </div>
 
@@ -549,7 +549,7 @@ export function WhatsAppConfig() {
                   <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
                   <div className="flex-1">
                     <AlertTitle className="text-amber-200 mb-1">
-                      Stored token can&apos;t be decrypted
+                      {t('tokenCorrupted')}
                     </AlertTitle>
                     <AlertDescription className="text-amber-100/80 text-sm">
                       {statusMessage}
@@ -712,7 +712,7 @@ export function WhatsAppConfig() {
                 <div className="space-y-2">
                   <Label className="text-muted-foreground">{t('phoneNumberId')}</Label>
                   <Input
-                    placeholder="e.g. 100234567890123"
+                    placeholder={t('phoneNumberIdPlaceholder')}
                     value={phoneNumberId}
                     onChange={(e) => setPhoneNumberId(e.target.value)}
                     className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
@@ -722,7 +722,7 @@ export function WhatsAppConfig() {
                 <div className="space-y-2">
                   <Label className="text-muted-foreground">{t('wabaId')}</Label>
                   <Input
-                    placeholder="e.g. 100234567890456"
+                    placeholder={t('wabaIdPlaceholder')}
                     value={wabaId}
                     onChange={(e) => setWabaId(e.target.value)}
                     className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
@@ -834,32 +834,32 @@ export function WhatsAppConfig() {
         {provider === 'evolution' && (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="evo-server-url" className="text-muted-foreground">Server URL</Label>
+              <Label htmlFor="evo-server-url" className="text-muted-foreground">{t('evoServerUrl')}</Label>
               <Input
                 id="evo-server-url"
-                placeholder="https://evo.yourserver.com"
+                placeholder={t('evoServerUrlPlaceholder')}
                 value={evoServerUrl}
                 onChange={(e) => setEvoServerUrl(e.target.value)}
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="evo-instance-name" className="text-muted-foreground">Instance Name</Label>
+              <Label htmlFor="evo-instance-name" className="text-muted-foreground">{t('evoInstanceName')}</Label>
               <Input
                 id="evo-instance-name"
-                placeholder="my-instance"
+                placeholder={t('evoInstanceNamePlaceholder')}
                 value={evoInstanceName}
                 onChange={(e) => setEvoInstanceName(e.target.value)}
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="evo-api-key" className="text-muted-foreground">API Key</Label>
+              <Label htmlFor="evo-api-key" className="text-muted-foreground">{t('evoApiKey')}</Label>
               <div className="relative">
                 <Input
                   id="evo-api-key"
                   type={showEvoApiKey ? 'text' : 'password'}
-                  placeholder="Your Evolution API key"
+                  placeholder={t('evoApiKeyPlaceholder')}
                   value={evoApiKey}
                   onChange={(e) => setEvoApiKey(e.target.value)}
                   className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
@@ -874,17 +874,17 @@ export function WhatsAppConfig() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="evo-webhook-secret" className="text-muted-foreground">Webhook Secret (optional)</Label>
+              <Label htmlFor="evo-webhook-secret" className="text-muted-foreground">{t('evoWebhookSecret')}</Label>
               <Input
                 id="evo-webhook-secret"
                 type="password"
-                placeholder="Leave empty if not configured"
+                placeholder={t('evoWebhookSecretPlaceholder')}
                 value={evoWebhookSecret}
                 onChange={(e) => setEvoWebhookSecret(e.target.value)}
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
               />
               <p className="text-xs text-muted-foreground">
-                Match the secret set in your Evolution instance webhook settings.
+                {t('evoWebhookSecretHint')}
               </p>
             </div>
 
@@ -895,15 +895,15 @@ export function WhatsAppConfig() {
               disabled={!evoServerUrl || !evoInstanceName || !evoApiKey}
               className="border-border text-muted-foreground hover:text-foreground hover:bg-muted"
             >
-              Connect via QR Code
+              {t('evoConnectViaQr')}
             </Button>
 
             {evoConnected && (
               <Alert className="bg-emerald-950/30 border-emerald-700/50">
                 <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                <AlertTitle className="text-emerald-200">Connected</AlertTitle>
+                <AlertTitle className="text-emerald-200">{t('evoConnectedTitle')}</AlertTitle>
                 <AlertDescription className="text-muted-foreground">
-                  WhatsApp is connected via Evolution API.
+                  {t('evoConnectedDesc')}
                 </AlertDescription>
               </Alert>
             )}
@@ -911,7 +911,7 @@ export function WhatsAppConfig() {
             {config && config.provider === 'evolution' && evoWebhookUrl && (
               <Alert className="bg-card border-border">
                 <AlertDescription className="text-muted-foreground text-sm">
-                  Configure your Evolution webhook URL to:<br />
+                  {t('evoWebhookConfigureHint')}<br />
                   <code className="text-xs text-foreground break-all">{evoWebhookUrl}</code>
                 </AlertDescription>
               </Alert>
@@ -1078,9 +1078,9 @@ export function WhatsAppConfig() {
       {showQrModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="bg-white dark:bg-gray-900 rounded-lg p-8 shadow-xl max-w-sm w-full text-center space-y-4">
-            <h3 className="text-lg font-semibold">Scan QR Code</h3>
+            <h3 className="text-lg font-semibold">{t('qrModalTitle')}</h3>
             <p className="text-sm text-muted-foreground">
-              Open WhatsApp on your phone &rarr; Linked Devices &rarr; Link a Device
+              {t('qrModalInstructions')}
             </p>
 
             {qrPolling && !qrCode && (
@@ -1092,7 +1092,7 @@ export function WhatsAppConfig() {
             {qrCode && !evoConnected && (
               <img
                 src={qrCode}
-                alt="WhatsApp QR Code"
+                alt={t('qrCodeAlt')}
                 className="mx-auto w-64 h-64 object-contain"
               />
             )}
@@ -1100,7 +1100,7 @@ export function WhatsAppConfig() {
             {evoConnected && (
               <div className="flex flex-col items-center gap-2 py-4">
                 <CheckCircle2 className="h-12 w-12 text-green-500" />
-                <p className="font-medium">Connected!</p>
+                <p className="font-medium">{t('qrModalConnected')}</p>
               </div>
             )}
 
@@ -1113,7 +1113,7 @@ export function WhatsAppConfig() {
                 setQrPolling(false);
               }}
             >
-              Close
+              {t('close')}
             </Button>
           </div>
         </div>

@@ -124,6 +124,23 @@ function emptyButton(type: TemplateButton['type']): TemplateButton {
   }
 }
 
+const CATEGORY_LABEL_KEY: Record<(typeof CATEGORIES)[number], string> = {
+  Marketing: 'categoryMarketing',
+  Utility: 'categoryUtility',
+  Authentication: 'categoryAuthentication',
+};
+
+const STATUS_LABEL_KEY: Record<NonNullable<MessageTemplate['status']>, string> = {
+  DRAFT: 'status.draft',
+  PENDING: 'status.pending',
+  APPROVED: 'status.approved',
+  REJECTED: 'status.rejected',
+  PAUSED: 'status.paused',
+  DISABLED: 'status.disabled',
+  IN_APPEAL: 'status.inAppeal',
+  PENDING_DELETION: 'status.pendingDeletion',
+};
+
 export function TemplateManager() {
   const t = useTranslations('Settings.templates');
   const supabase = createClient();
@@ -275,7 +292,9 @@ export function TemplateManager() {
       const data = await res.json();
       if (!res.ok) {
         throw new Error(
-          data?.error || `${isEdit ? 'Edit' : 'Submit'} failed (HTTP ${res.status})`,
+          data?.error || (isEdit
+            ? t('editFailedWithStatus', { status: res.status })
+            : t('submitFailedWithStatus', { status: res.status })),
         );
       }
       // Refresh first, then close — re-opening the dialog
@@ -308,7 +327,7 @@ export function TemplateManager() {
       const res = await fetch('/api/whatsapp/templates/sync', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data?.error || `Sync failed (HTTP ${res.status})`);
+        throw new Error(data?.error || t('syncFailedWithStatus', { status: res.status }));
       }
       toast.success(
         t('toastSyncCount', { total: data.total }) +
@@ -322,7 +341,7 @@ export function TemplateManager() {
             `${e.name} (${e.language})`,
         );
         const suffix =
-          data.errors.length > 3 ? `, +${data.errors.length - 3} more` : '';
+          data.errors.length > 3 ? t('moreErrorsSuffix', { count: data.errors.length - 3 }) : '';
         toast.error(t('toastSyncFailed', { preview: preview.join(', ') + suffix }));
       }
       if (data.truncated) {
@@ -356,7 +375,7 @@ export function TemplateManager() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data?.error || `Delete failed (HTTP ${res.status})`);
+        throw new Error(data?.error || t('deleteFailedWithStatus', { status: res.status }));
       }
       toast.success(t('toastDeleteSuccess'));
       setTemplates((prev) => prev.filter((t) => t.id !== target.id));
@@ -517,7 +536,7 @@ export function TemplateManager() {
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
           {templates.map((template) => {
-            const statusKey = template.status || 'DRAFT';
+            const statusKey = (template.status || 'DRAFT') as NonNullable<MessageTemplate['status']>;
             const status = templateStatusConfig[statusKey];
             return (
               <Card key={template.id}>
@@ -528,10 +547,10 @@ export function TemplateManager() {
                       <Badge
                         className={`text-xs border ${categoryColors[template.category] || ''}`}
                       >
-                        {template.category}
+                        {t(CATEGORY_LABEL_KEY[template.category])}
                       </Badge>
                       <Badge className={`text-xs border ${status.classes}`}>
-                        {status.label}
+                        {t(STATUS_LABEL_KEY[statusKey])}
                       </Badge>
                       {template.language && (
                         <span className="text-xs text-muted-foreground uppercase">
@@ -547,7 +566,7 @@ export function TemplateManager() {
                                 ? 'text-yellow-400'
                                 : 'text-red-400'
                           }`}
-                          title="Meta quality score"
+                          title={t('qualityScoreTitle')}
                         >
                           {template.quality_score}
                         </span>
@@ -696,7 +715,7 @@ export function TemplateManager() {
                         value={cat}
                         className="text-popover-foreground focus:bg-muted focus:text-popover-foreground"
                       >
-                        {cat}
+                        {t(CATEGORY_LABEL_KEY[cat])}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -775,7 +794,7 @@ export function TemplateManager() {
                 <div className="space-y-2 mt-2">
                   <Input
                     id="template-header-text"
-                    aria-label="Header text"
+                    aria-label={t('headerTextAria')}
                     placeholder={t('headerTextPlaceholder')}
                     value={form.header_content}
                     onChange={(e) =>
@@ -845,7 +864,7 @@ export function TemplateManager() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={form.header_media_url}
-                      alt="Header sample"
+                      alt={t('headerSampleAlt')}
                       className="max-h-28 rounded-md border border-border object-contain"
                     />
                   )}

@@ -27,13 +27,15 @@
 //   `READ_ONLY_TITLE = "Read-only — your role can't ..."`
 //   constants. GatedButton takes a single `gateReason` prop
 //   and centralises the tooltip wording (with per-action
-//   defaults).
+//   defaults). Both the sentence and the action phrase are
+//   translated via `Common.readOnlyGate` / `Common.gateActions.*`
+//   so the tooltip renders in the active locale.
 //
 // Use it like:
 //
 //   <GatedButton
 //     canAct={canCreate}
-//     gateReason="create broadcasts"
+//     gateReason="createBroadcasts"
 //     onClick={() => router.push("/broadcasts/new")}
 //   >
 //     <Plus className="h-4 w-4" /> New Broadcast
@@ -41,25 +43,37 @@
 //
 // `canAct` defaults to true so unrelated usages still work.
 // When `canAct` is false, the button is `disabled` and the
-// wrapping span gets a `title` of `"Read-only — your role
-// can't ${gateReason}"`.
+// wrapping span gets a `title` of the translated
+// `Common.readOnlyGate` sentence.
 // ============================================================
 
 import type { ComponentProps, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+/** Keys into `Common.gateActions` — the verb phrase that completes
+ *  the sentence `Common.readOnlyGate` ("Read-only — your role
+ *  can't <action>"). */
+export type GateAction =
+  | "createAutomations"
+  | "createPipelines"
+  | "createDeals"
+  | "addOrImportContacts"
+  | "deleteContacts"
+  | "createFlows"
+  | "createBroadcasts"
+  | "sendMessages";
 
 interface GatedButtonProps extends Omit<ComponentProps<typeof Button>, "title"> {
   /** False → button is disabled and the wrapper span shows the
    *  "Read-only" tooltip. Defaults to `true` so a `<GatedButton>`
    *  without the prop is just a Button. */
   canAct?: boolean;
-  /** Verb phrase that completes the sentence
-   *  `"Read-only — your role can't <gateReason>"`. Provided
-   *  per-call so each CTA can name what it does ("create flows",
-   *  "send messages", "add contacts"). */
-  gateReason?: string;
+  /** Key into `Common.gateActions` naming what this CTA does
+   *  ("createFlows", "sendMessages", "addOrImportContacts"). */
+  gateReason?: GateAction;
   /** Optional fallback title for the non-gated case. */
   title?: string;
   children?: ReactNode;
@@ -74,9 +88,10 @@ export function GatedButton({
   children,
   ...rest
 }: GatedButtonProps) {
+  const t = useTranslations("Common");
   const effectivelyDisabled = disabled || !canAct;
   const tooltip = !canAct && gateReason
-    ? `Read-only — your role can't ${gateReason}`
+    ? t("readOnlyGate", { action: t(`gateActions.${gateReason}`) })
     : title;
 
   return (

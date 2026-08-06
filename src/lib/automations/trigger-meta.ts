@@ -1,5 +1,10 @@
 import type { AutomationTriggerType } from '@/types'
 
+type Translator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string
+
 export interface TriggerMeta {
   label: string
   /** Tailwind classes for the Badge pill on the list row. */
@@ -41,23 +46,43 @@ export const TRIGGER_META: Record<AutomationTriggerType, TriggerMeta> = {
   },
 }
 
-export function triggerMeta(t: AutomationTriggerType | string): TriggerMeta {
-  return (
-    TRIGGER_META[t as AutomationTriggerType] ?? {
-      label: t,
+export function triggerMeta(
+  type: AutomationTriggerType | string,
+  t?: Translator,
+): TriggerMeta {
+  const meta = TRIGGER_META[type as AutomationTriggerType]
+  if (!meta) {
+    return {
+      label: type,
       pillClass: 'border-slate-500/30 bg-slate-500/10 text-muted-foreground',
     }
-  )
+  }
+  return {
+    ...meta,
+    label: t ? t(`triggerLabels.${type}`) : meta.label,
+  }
 }
 
-export function formatRelative(iso: string | null | undefined): string {
-  if (!iso) return 'never'
+export function formatRelative(
+  iso: string | null | undefined,
+  t?: Translator,
+): string {
+  if (!iso) return t ? t('never') : 'never'
   const then = new Date(iso).getTime()
-  if (Number.isNaN(then)) return 'never'
+  if (Number.isNaN(then)) return t ? t('never') : 'never'
   const diffSec = Math.round((Date.now() - then) / 1000)
-  if (diffSec < 60) return 'just now'
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`
-  if (diffSec < 2_592_000) return `${Math.floor(diffSec / 86400)}d ago`
+  if (diffSec < 60) return t ? t('justNow') : 'just now'
+  if (diffSec < 3600) {
+    const count = Math.floor(diffSec / 60)
+    return t ? t('minutesAgo', { count }) : `${count}m ago`
+  }
+  if (diffSec < 86400) {
+    const count = Math.floor(diffSec / 3600)
+    return t ? t('hoursAgo', { count }) : `${count}h ago`
+  }
+  if (diffSec < 2_592_000) {
+    const count = Math.floor(diffSec / 86400)
+    return t ? t('daysAgo', { count }) : `${count}d ago`
+  }
   return new Date(iso).toLocaleDateString()
 }
