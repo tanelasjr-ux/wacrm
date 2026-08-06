@@ -88,9 +88,30 @@ async function resolveMediaUrl(
 ): Promise<string | null> {
   const message = data.message as Record<string, unknown> | undefined;
   const mediaMsg = getMediaMessage(data);
-  if (!mediaMsg) return null;
+  if (!mediaMsg) {
+    // TEMP DIAGNOSTIC (remove once we've confirmed Evolution's real
+    // payload shape) — logs only key names, never message content, so
+    // we can see what field actually carries the media without a
+    // second guessing round.
+    console.warn(
+      '[evolution/webhook][diag] no known media message type found. message keys:',
+      message ? Object.keys(message) : null,
+      'messageType:', data.messageType,
+    );
+    return null;
+  }
 
   const base64 = extractEvolutionBase64(message, mediaMsg);
+  if (!base64) {
+    // TEMP DIAGNOSTIC (remove once confirmed) — shows the media
+    // object's field names so we can find wherever the base64 (or
+    // equivalent) payload actually lives if it's not `base64`.
+    console.warn(
+      '[evolution/webhook][diag] no base64 found. mediaMsg keys:',
+      Object.keys(mediaMsg),
+      'message-level keys:', message ? Object.keys(message) : null,
+    );
+  }
   if (base64) {
     const uploaded = await persistEvolutionMediaBase64({
       admin: supabaseAdmin(),
